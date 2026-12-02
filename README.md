@@ -157,6 +157,24 @@ With many sites the list offers **search** by name or URL, **filters** by status
 - **KO alert** — sent when a site's mail function fails after a previously successful check. Includes site name, URL, cause, technical details and timestamp. No further alerts are sent while the site stays KO.
 - **Recovery** — sent when a site that was KO works again, with the time it went KO and how long it lasted.
 
+### Telegram and Slack alerts (since 1.4.0)
+
+If the central site itself cannot send emails (broken SMTP, blocked port, expired credentials), its KO alerts would be lost. Configure Telegram and/or Slack under **Mail Monitor → Settings → Telegram and Slack alerts** and, when an email of this site fails:
+
+- the channels receive one message when the problem starts (with the mailer error, email addresses removed) and one when this site sends emails again, with how long it lasted;
+- the KO alerts and recoveries of the monitored sites that could not be sent by email are forwarded to the channels with the same content.
+
+**Daily self-test.** When at least one channel and the **silent test address** are configured, once a day the central site sends an email to the silent test address, so a broken mail configuration is noticed even when there are no alerts to send. While emails fail, the self-test runs every hour, so the recovery is noticed quickly.
+
+**Setup:**
+
+- **Telegram** — create a bot with [@BotFather](https://t.me/BotFather), paste its token, and enter the chat ID (numeric; groups start with `-`) or `@channelname`. Add the bot to the group, or send it a message, before testing.
+- **Slack** — create a Slack app with an [Incoming Webhook](https://api.slack.com/messaging/webhooks) for the channel and paste the webhook URL (`https://hooks.slack.com/services/…`).
+
+Token and webhook URL are stored encrypted (like the secret keys) and never shown again: leave the field empty to keep the saved value, or tick **Remove**. **Send a test message** checks each channel, and the settings show the result of the last message.
+
+The channels use HTTPS, not SMTP, so they work when the mail configuration is broken. They cannot help if the central site is down or its cron has stopped: for that, use an external uptime or cron monitor.
+
 ### Client notifications
 
 For each site you can enter up to 5 **client addresses** (Add site, or **Edit**), the **language** of the emails (Italian or English) and whether to send the **recovery email** too (on by default).

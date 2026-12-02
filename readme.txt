@@ -3,7 +3,7 @@ Contributors: paperplanefactory
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,11 @@ Each client site must have the PaperPlane Mail Test Child plugin installed and c
 
 == Changelog ==
 
-= 1.3.2 =
+= 1.4.0 =
+* Avvisi su Telegram e Slack se il sito centrale non riesce a inviare le proprie email: messaggio all'inizio e alla fine del problema, con l'inoltro degli avvisi e dei ripristini dei siti monitorati che non sono partiti via mail
+* Autoverifica giornaliera delle email del sito centrale verso l'indirizzo di test silenzioso (ogni ora mentre le email non partono), attiva quando è configurato almeno un canale
+* Token del bot Telegram e webhook Slack salvati cifrati, mai mostrati; pulsante "Invia messaggio di prova" ed esito dell'ultimo invio nelle impostazioni
+* Avviso nelle pagine del plugin quando il sito centrale non riesce a inviare email
 * Messaggio "Troppe verifiche in poco tempo" (HTTP 429) aggiornato al nuovo limite del child 1.4.16: 20 verifiche ogni 5 minuti per sito
 * Qualità del codice (grazie a Dennis Ploetner): WordPress Coding Standards, analisi statica PHPStan, test PHPUnit e CI su GitHub Actions; più sanitizzazione e escaping dei dati in ingresso e in uscita, senza cambiamenti di funzionamento
 
