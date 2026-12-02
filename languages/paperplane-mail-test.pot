@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: PaperPlane Mail Test 1.4.0\n"
+"Project-Id-Version: PaperPlane Mail Test 1.4.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/paperplane-mail-test\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T18:56:53+00:00\n"
+"POT-Creation-Date: 2026-12-02T20:20:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: paperplane-mail-test\n"
@@ -141,13 +141,13 @@ msgstr ""
 
 #: paperplane-mail-test.php:970
 #: paperplane-mail-test.php:1006
-#: paperplane-mail-test.php:2685
+#: paperplane-mail-test.php:2698
 msgid "URL"
 msgstr ""
 
 #: paperplane-mail-test.php:971
-#: paperplane-mail-test.php:1290
-#: paperplane-mail-test.php:2828
+#: paperplane-mail-test.php:1303
+#: paperplane-mail-test.php:2841
 msgid "Error"
 msgstr ""
 
@@ -157,13 +157,13 @@ msgstr ""
 
 #: paperplane-mail-test.php:976
 #: paperplane-mail-test.php:1010
-#: paperplane-mail-test.php:1291
-#: paperplane-mail-test.php:2741
+#: paperplane-mail-test.php:1304
+#: paperplane-mail-test.php:2754
 msgid "Date"
 msgstr ""
 
 #: paperplane-mail-test.php:978
-#: paperplane-mail-test.php:2460
+#: paperplane-mail-test.php:2473
 msgid "Client notified"
 msgstr ""
 
@@ -181,7 +181,7 @@ msgstr ""
 
 #. translators: %s: domain of the central site
 #: paperplane-mail-test.php:1008
-#: paperplane-mail-test.php:1300
+#: paperplane-mail-test.php:1313
 msgid "KO since"
 msgstr ""
 
@@ -201,863 +201,863 @@ msgstr ""
 msgid "Open the history of the site"
 msgstr ""
 
-#: paperplane-mail-test.php:1203
+#: paperplane-mail-test.php:1216
 msgid "Telegram is not configured."
 msgstr ""
 
-#: paperplane-mail-test.php:1214
+#: paperplane-mail-test.php:1227
 msgid "Slack is not configured."
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1288
+#: paperplane-mail-test.php:1301
 #, php-format
 msgid "[PaperPlane Mail Test issue] The central site %s cannot send emails"
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1289
+#: paperplane-mail-test.php:1302
 msgid "Alerts and recoveries of the monitored sites will be sent here until the problem is solved. Check the mail/SMTP configuration of the central site."
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1299
+#: paperplane-mail-test.php:1312
 #, php-format
 msgid "[PaperPlane Mail Test resolved] The central site %s sends emails again"
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1324
+#: paperplane-mail-test.php:1337
 #, php-format
 msgid "[PaperPlane Mail Test] Self-test of the central site %s"
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1325
+#: paperplane-mail-test.php:1338
 msgid "Automatic test of the mail function of the central site. No action needed."
 msgstr ""
 
-#: paperplane-mail-test.php:1411
+#: paperplane-mail-test.php:1424
 msgid "For any questions, just reply to this email."
 msgstr ""
 
 #. translators: date format for client emails, see https://www.php.net/manual/en/datetime.format.php
-#: paperplane-mail-test.php:1450
+#: paperplane-mail-test.php:1463
 msgid "Y-m-d H:i"
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1461
+#: paperplane-mail-test.php:1474
 #, php-format
 msgid "Problem sending emails from %s"
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1462
+#: paperplane-mail-test.php:1475
 #, php-format
 msgid "We have detected a problem on the website %s: it cannot send emails, so messages from its forms (for example contact requests) may not be delivered."
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1464
+#: paperplane-mail-test.php:1477
 #, php-format
 msgid "The website %s is not reachable"
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1465
+#: paperplane-mail-test.php:1478
 #, php-format
 msgid "We have detected a problem on the website %s: it is not reachable or responds with an error, so its pages and forms may not work."
 msgstr ""
 
-#: paperplane-mail-test.php:1469
+#: paperplane-mail-test.php:1482
 msgid "Detected on"
 msgstr ""
 
-#: paperplane-mail-test.php:1471
+#: paperplane-mail-test.php:1484
 msgid "Technical details"
 msgstr ""
 
-#: paperplane-mail-test.php:1477
+#: paperplane-mail-test.php:1490
 msgid "We have already been notified and are working on it."
 msgstr ""
 
-#: paperplane-mail-test.php:1478
+#: paperplane-mail-test.php:1491
 msgid "We will send you another email as soon as the problem is solved."
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1493
+#: paperplane-mail-test.php:1506
 #, php-format
 msgid "Emails from %s are working again"
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1494
+#: paperplane-mail-test.php:1507
 #, php-format
 msgid "The website %s is working again"
 msgstr ""
 
 #. translators: %s: site domain
-#: paperplane-mail-test.php:1498
+#: paperplane-mail-test.php:1511
 #, php-format
 msgid "The problem on the website %s has been solved: everything works normally again."
 msgstr ""
 
 #. translators: %1$s start date, %2$s end date
-#: paperplane-mail-test.php:1501
+#: paperplane-mail-test.php:1514
 msgid "Duration of the problem"
 msgstr ""
 
 #. translators: %1$s start date, %2$s end date
-#: paperplane-mail-test.php:1501
+#: paperplane-mail-test.php:1514
 #, php-format
 msgid "from %1$s to %2$s"
 msgstr ""
 
-#: paperplane-mail-test.php:1558
-#: paperplane-mail-test.php:2444
-#: paperplane-mail-test.php:2506
-#: paperplane-mail-test.php:2601
-#: paperplane-mail-test.php:2690
+#: paperplane-mail-test.php:1571
+#: paperplane-mail-test.php:2457
+#: paperplane-mail-test.php:2519
+#: paperplane-mail-test.php:2614
+#: paperplane-mail-test.php:2703
 msgid "Every hour"
 msgstr ""
 
-#: paperplane-mail-test.php:1559
-#: paperplane-mail-test.php:2444
-#: paperplane-mail-test.php:2505
-#: paperplane-mail-test.php:2600
-#: paperplane-mail-test.php:2690
+#: paperplane-mail-test.php:1572
+#: paperplane-mail-test.php:2457
+#: paperplane-mail-test.php:2518
+#: paperplane-mail-test.php:2613
+#: paperplane-mail-test.php:2703
 msgid "Every day"
 msgstr ""
 
 #. translators: 1: total sites, 2: OK count, 3: KO count
-#: paperplane-mail-test.php:1586
+#: paperplane-mail-test.php:1599
 #, php-format
 msgid "%1$d sites monitored — %2$d OK, %3$d KO"
 msgstr ""
 
 #. translators: %s: date
-#: paperplane-mail-test.php:1593
+#: paperplane-mail-test.php:1606
 #, php-format
 msgid "[PaperPlane Mail Test Weekly Report] PaperPlane Mail Monitor — %s"
 msgstr ""
 
-#: paperplane-mail-test.php:1599
-#: paperplane-mail-test.php:2398
+#: paperplane-mail-test.php:1612
+#: paperplane-mail-test.php:2411
 msgid "Site"
 msgstr ""
 
-#: paperplane-mail-test.php:1600
-#: paperplane-mail-test.php:2399
-#: paperplane-mail-test.php:2503
-#: paperplane-mail-test.php:2689
+#: paperplane-mail-test.php:1613
+#: paperplane-mail-test.php:2412
+#: paperplane-mail-test.php:2516
+#: paperplane-mail-test.php:2702
 msgid "Frequency"
 msgstr ""
 
-#: paperplane-mail-test.php:1601
-#: paperplane-mail-test.php:2400
-#: paperplane-mail-test.php:2702
+#: paperplane-mail-test.php:1614
+#: paperplane-mail-test.php:2413
+#: paperplane-mail-test.php:2715
 msgid "Last check"
 msgstr ""
 
-#: paperplane-mail-test.php:1602
-#: paperplane-mail-test.php:2402
-#: paperplane-mail-test.php:2742
+#: paperplane-mail-test.php:1615
+#: paperplane-mail-test.php:2415
+#: paperplane-mail-test.php:2755
 msgid "Status"
 msgstr ""
 
-#: paperplane-mail-test.php:1611
+#: paperplane-mail-test.php:1624
 msgid "Weekly Mail Monitor Report"
 msgstr ""
 
-#: paperplane-mail-test.php:1630
-#: paperplane-mail-test.php:1631
+#: paperplane-mail-test.php:1643
+#: paperplane-mail-test.php:1644
 msgid "Mail Monitor"
 msgstr ""
 
-#: paperplane-mail-test.php:1640
-#: paperplane-mail-test.php:1641
-#: paperplane-mail-test.php:2246
-#: paperplane-mail-test.php:2395
+#: paperplane-mail-test.php:1653
+#: paperplane-mail-test.php:1654
+#: paperplane-mail-test.php:2259
+#: paperplane-mail-test.php:2408
 msgid "Monitored Sites"
 msgstr ""
 
-#: paperplane-mail-test.php:1648
-#: paperplane-mail-test.php:1649
-#: paperplane-mail-test.php:2272
+#: paperplane-mail-test.php:1661
+#: paperplane-mail-test.php:1662
+#: paperplane-mail-test.php:2285
 msgid "Settings"
 msgstr ""
 
-#: paperplane-mail-test.php:1715
+#: paperplane-mail-test.php:1728
 msgid "The Telegram bot token is not valid: the previous one has been kept."
 msgstr ""
 
-#: paperplane-mail-test.php:1726
+#: paperplane-mail-test.php:1739
 msgid "The Telegram chat ID is not valid: use the numeric ID (negative for groups) or @channelname."
 msgstr ""
 
-#: paperplane-mail-test.php:1738
+#: paperplane-mail-test.php:1751
 msgid "The Slack webhook URL is not valid (it must start with https://hooks.slack.com/services/): the previous one has been kept."
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1849
+#: paperplane-mail-test.php:1862
 #, php-format
 msgid "[PaperPlane Mail Test] Test message from %s"
 msgstr ""
 
 #. translators: %s: domain of the central site
-#: paperplane-mail-test.php:1850
+#: paperplane-mail-test.php:1863
 msgid "If you read this, alerts will reach this chat when the central site cannot send emails."
 msgstr ""
 
-#: paperplane-mail-test.php:2186
-#: paperplane-mail-test.php:2606
-#: paperplane-mail-test.php:2910
+#: paperplane-mail-test.php:2199
+#: paperplane-mail-test.php:2619
+#: paperplane-mail-test.php:2923
 msgid "Client notifications"
 msgstr ""
 
-#: paperplane-mail-test.php:2188
+#: paperplane-mail-test.php:2201
 msgid "Addresses"
 msgstr ""
 
-#: paperplane-mail-test.php:2192
+#: paperplane-mail-test.php:2205
 msgid "Language"
 msgstr ""
 
-#: paperplane-mail-test.php:2201
-#: paperplane-mail-test.php:2627
+#: paperplane-mail-test.php:2214
+#: paperplane-mail-test.php:2640
 msgid "Also tell the client when the problem is solved"
 msgstr ""
 
 #. translators: %d: maximum number of addresses
-#: paperplane-mail-test.php:2203
-#: paperplane-mail-test.php:2609
+#: paperplane-mail-test.php:2216
+#: paperplane-mail-test.php:2622
 #, php-format
 msgid "Optional. Up to %d addresses separated by comma: they receive an email when the site cannot send emails or is not reachable."
 msgstr ""
 
-#: paperplane-mail-test.php:2210
-#: paperplane-mail-test.php:2838
+#: paperplane-mail-test.php:2223
+#: paperplane-mail-test.php:2851
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
 #. translators: %s: time since the last run (e.g. "2 hours")
-#: paperplane-mail-test.php:2258
+#: paperplane-mail-test.php:2271
 #, php-format
 msgid "The checks have not run for %s: WP-Cron is not running regularly. Configure a system cron that calls wp-cron.php every 5 minutes (see the README)."
 msgstr ""
 
 #. translators: %s: time since the last run (e.g. "2 hours")
-#: paperplane-mail-test.php:2259
+#: paperplane-mail-test.php:2272
 msgid "The checks have not run yet: WP-Cron is not running regularly. Configure a system cron that calls wp-cron.php every 5 minutes (see the README)."
 msgstr ""
 
 #. translators: %s link to the settings page
-#: paperplane-mail-test.php:2271
+#: paperplane-mail-test.php:2284
 #, php-format
 msgid "Some sites have client addresses, but no email is sent to clients until you enter the Reply-To address in %s."
 msgstr ""
 
 #. translators: %d: maximum number of addresses per site
-#: paperplane-mail-test.php:2278
+#: paperplane-mail-test.php:2291
 #, php-format
 msgid "Some client addresses were not saved because they are not valid or exceed the limit of %d per site."
 msgstr ""
 
-#: paperplane-mail-test.php:2281
+#: paperplane-mail-test.php:2294
 msgid "Site added."
 msgstr ""
 
-#: paperplane-mail-test.php:2284
+#: paperplane-mail-test.php:2297
 msgid "Site updated."
 msgstr ""
 
-#: paperplane-mail-test.php:2290
+#: paperplane-mail-test.php:2303
 msgid "The sites were imported without secret keys: enter the key of each site with Edit (copy it from Tools → PaperPlane Mail Test on the client site, or generate a new one there)."
 msgstr ""
 
 #. translators: %d number of imported sites
-#: paperplane-mail-test.php:2297
+#: paperplane-mail-test.php:2310
 #, php-format
 msgid "%d sites imported successfully."
 msgstr ""
 
 #. translators: %s: name of the child plugin
-#: paperplane-mail-test.php:2310
+#: paperplane-mail-test.php:2323
 #, php-format
 msgid "Periodically checks that the mail function works on each site. Requires the %s plugin installed on each monitored site."
 msgstr ""
 
-#: paperplane-mail-test.php:2312
+#: paperplane-mail-test.php:2325
 msgid "Sites"
 msgstr ""
 
-#: paperplane-mail-test.php:2318
+#: paperplane-mail-test.php:2331
 msgid "All"
 msgstr ""
 
-#: paperplane-mail-test.php:2319
+#: paperplane-mail-test.php:2332
 msgid "KO"
 msgstr ""
 
-#: paperplane-mail-test.php:2320
+#: paperplane-mail-test.php:2333
 msgid "OK"
 msgstr ""
 
-#: paperplane-mail-test.php:2321
-#: paperplane-mail-test.php:2676
+#: paperplane-mail-test.php:2334
+#: paperplane-mail-test.php:2689
 msgid "Never checked"
 msgstr ""
 
-#: paperplane-mail-test.php:2346
-#: paperplane-mail-test.php:2348
+#: paperplane-mail-test.php:2359
+#: paperplane-mail-test.php:2361
 msgid "Search sites"
 msgstr ""
 
-#: paperplane-mail-test.php:2347
+#: paperplane-mail-test.php:2360
 msgid "Name or URL"
 msgstr ""
 
-#: paperplane-mail-test.php:2361
+#: paperplane-mail-test.php:2374
 msgid "Clear search"
 msgstr ""
 
-#: paperplane-mail-test.php:2401
+#: paperplane-mail-test.php:2414
 msgid "Next check"
 msgstr ""
 
-#: paperplane-mail-test.php:2403
+#: paperplane-mail-test.php:2416
 msgid "Actions"
 msgstr ""
 
-#: paperplane-mail-test.php:2421
+#: paperplane-mail-test.php:2434
 msgid "Pending"
 msgstr ""
 
-#: paperplane-mail-test.php:2423
+#: paperplane-mail-test.php:2436
 msgid "Soon"
 msgstr ""
 
 #. translators: %s: client email addresses
-#: paperplane-mail-test.php:2441
+#: paperplane-mail-test.php:2454
 #, php-format
 msgid "Client: %s"
 msgstr ""
 
 #. translators: %1$s: date and time, %2$s: elapsed time (e.g. "2 hours")
-#: paperplane-mail-test.php:2457
+#: paperplane-mail-test.php:2470
 #, php-format
 msgid "KO since %1$s (%2$s)"
 msgstr ""
 
-#: paperplane-mail-test.php:2469
-#: paperplane-mail-test.php:2710
+#: paperplane-mail-test.php:2482
+#: paperplane-mail-test.php:2723
 msgid "Check now"
 msgstr ""
 
-#: paperplane-mail-test.php:2472
+#: paperplane-mail-test.php:2485
 msgid "Edit"
 msgstr ""
 
-#: paperplane-mail-test.php:2474
-#: paperplane-mail-test.php:2648
+#: paperplane-mail-test.php:2487
+#: paperplane-mail-test.php:2661
 msgid "History"
 msgstr ""
 
-#: paperplane-mail-test.php:2476
+#: paperplane-mail-test.php:2489
 msgid "Remove this site?"
 msgstr ""
 
-#: paperplane-mail-test.php:2480
-#: paperplane-mail-test.php:2990
-#: paperplane-mail-test.php:3016
+#: paperplane-mail-test.php:2493
+#: paperplane-mail-test.php:3003
+#: paperplane-mail-test.php:3029
 msgid "Remove"
 msgstr ""
 
-#: paperplane-mail-test.php:2491
-#: paperplane-mail-test.php:2579
+#: paperplane-mail-test.php:2504
+#: paperplane-mail-test.php:2592
 msgid "Name / label"
 msgstr ""
 
-#: paperplane-mail-test.php:2495
-#: paperplane-mail-test.php:2583
+#: paperplane-mail-test.php:2508
+#: paperplane-mail-test.php:2596
 msgid "Site URL"
 msgstr ""
 
-#: paperplane-mail-test.php:2499
+#: paperplane-mail-test.php:2512
 msgid "New secret key"
 msgstr ""
 
-#: paperplane-mail-test.php:2500
+#: paperplane-mail-test.php:2513
 msgid "Leave empty to keep the current key"
 msgstr ""
 
-#: paperplane-mail-test.php:2510
+#: paperplane-mail-test.php:2523
 msgid "Save changes"
 msgstr ""
 
-#: paperplane-mail-test.php:2511
+#: paperplane-mail-test.php:2524
 msgid "Save and verify"
 msgstr ""
 
-#: paperplane-mail-test.php:2512
+#: paperplane-mail-test.php:2525
 msgid "Cancel"
 msgstr ""
 
-#: paperplane-mail-test.php:2523
+#: paperplane-mail-test.php:2536
 msgid "Sites pagination"
 msgstr ""
 
 #. translators: %s: number of sites
-#: paperplane-mail-test.php:2525
+#: paperplane-mail-test.php:2538
 #, php-format
 msgid "%s site"
 msgid_plural "%s sites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: paperplane-mail-test.php:2533
+#: paperplane-mail-test.php:2546
 msgid "Previous page"
 msgstr ""
 
-#: paperplane-mail-test.php:2534
+#: paperplane-mail-test.php:2547
 msgid "Next page"
 msgstr ""
 
-#: paperplane-mail-test.php:2568
+#: paperplane-mail-test.php:2581
 msgid "No sites match the search or filter."
 msgstr ""
 
-#: paperplane-mail-test.php:2570
+#: paperplane-mail-test.php:2583
 msgid "No sites configured."
 msgstr ""
 
-#: paperplane-mail-test.php:2573
-#: paperplane-mail-test.php:2633
+#: paperplane-mail-test.php:2586
+#: paperplane-mail-test.php:2646
 msgid "Add site"
 msgstr ""
 
-#: paperplane-mail-test.php:2586
+#: paperplane-mail-test.php:2599
 msgid "Must start with https://."
 msgstr ""
 
-#: paperplane-mail-test.php:2590
+#: paperplane-mail-test.php:2603
 msgid "Secret key"
 msgstr ""
 
-#: paperplane-mail-test.php:2592
+#: paperplane-mail-test.php:2605
 msgid "Copy from Tools → Mail Test on the site"
 msgstr ""
 
 #. translators: %s: admin menu path
-#: paperplane-mail-test.php:2593
+#: paperplane-mail-test.php:2606
 #, php-format
 msgid "Available in %s on the site to monitor."
 msgstr ""
 
-#: paperplane-mail-test.php:2597
+#: paperplane-mail-test.php:2610
 msgid "Check frequency"
 msgstr ""
 
-#: paperplane-mail-test.php:2613
+#: paperplane-mail-test.php:2626
 msgid "Client language"
 msgstr ""
 
-#: paperplane-mail-test.php:2623
+#: paperplane-mail-test.php:2636
 msgid "Recovery email"
 msgstr ""
 
-#: paperplane-mail-test.php:2634
+#: paperplane-mail-test.php:2647
 msgid "Add and verify"
 msgstr ""
 
-#: paperplane-mail-test.php:2648
+#: paperplane-mail-test.php:2661
 msgid "Site not found."
 msgstr ""
 
-#: paperplane-mail-test.php:2649
-#: paperplane-mail-test.php:2664
+#: paperplane-mail-test.php:2662
+#: paperplane-mail-test.php:2677
 msgid "Back to the sites"
 msgstr ""
 
 #. translators: %s: site name
-#: paperplane-mail-test.php:2656
+#: paperplane-mail-test.php:2669
 #, php-format
 msgid "History: %s"
 msgstr ""
 
 #. translators: %1$s: date and time, %2$s: elapsed time (e.g. "2 hours")
-#: paperplane-mail-test.php:2673
+#: paperplane-mail-test.php:2686
 #, php-format
 msgid "✖ KO since %1$s (%2$s)"
 msgstr ""
 
-#: paperplane-mail-test.php:2681
+#: paperplane-mail-test.php:2694
 msgid "Name"
 msgstr ""
 
-#: paperplane-mail-test.php:2682
+#: paperplane-mail-test.php:2695
 msgid "(no name)"
 msgstr ""
 
-#: paperplane-mail-test.php:2686
+#: paperplane-mail-test.php:2699
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: paperplane-mail-test.php:2693
+#: paperplane-mail-test.php:2706
 msgid "Current status"
 msgstr ""
 
-#: paperplane-mail-test.php:2712
+#: paperplane-mail-test.php:2725
 msgid "The test email goes to the alert recipients."
 msgstr ""
 
-#: paperplane-mail-test.php:2717
+#: paperplane-mail-test.php:2730
 msgid "Last 30 days"
 msgstr ""
 
 #. translators: 1: checks, 2: KO checks, 3: percentage
-#: paperplane-mail-test.php:2724
+#: paperplane-mail-test.php:2737
 #, php-format
 msgid "%1$d checks, %2$d KO — %3$s%% successful"
 msgstr ""
 
-#: paperplane-mail-test.php:2733
+#: paperplane-mail-test.php:2746
 msgid "No checks in the last 30 days."
 msgstr ""
 
-#: paperplane-mail-test.php:2736
-#: paperplane-mail-test.php:2739
+#: paperplane-mail-test.php:2749
+#: paperplane-mail-test.php:2752
 msgid "Recent checks"
 msgstr ""
 
-#: paperplane-mail-test.php:2743
+#: paperplane-mail-test.php:2756
 msgid "Type"
 msgstr ""
 
-#: paperplane-mail-test.php:2744
+#: paperplane-mail-test.php:2757
 msgid "Cause"
 msgstr ""
 
-#: paperplane-mail-test.php:2751
+#: paperplane-mail-test.php:2764
 msgid "Manual"
 msgstr ""
 
-#: paperplane-mail-test.php:2751
+#: paperplane-mail-test.php:2764
 msgid "Automatic"
 msgstr ""
 
 #. translators: %d: number of days
-#: paperplane-mail-test.php:2763
+#: paperplane-mail-test.php:2776
 #, php-format
 msgid "The history is kept for %d days."
 msgstr ""
 
-#: paperplane-mail-test.php:2765
+#: paperplane-mail-test.php:2778
 msgid "No checks recorded yet."
 msgstr ""
 
 #. translators: %s: date and time
-#: paperplane-mail-test.php:2784
+#: paperplane-mail-test.php:2797
 #, php-format
 msgid "Last message delivered on %s."
 msgstr ""
 
 #. translators: 1: date and time, 2: error
-#: paperplane-mail-test.php:2787
+#: paperplane-mail-test.php:2800
 #, php-format
 msgid "Last message failed on %1$s: %2$s"
 msgstr ""
 
-#: paperplane-mail-test.php:2791
+#: paperplane-mail-test.php:2804
 msgid "Send a test message"
 msgstr ""
 
 #. translators: %s: Telegram or Slack
-#: paperplane-mail-test.php:2807
+#: paperplane-mail-test.php:2820
 #, php-format
 msgid "Test message sent to %s."
 msgstr ""
 
 #. translators: 1: Telegram or Slack, 2: error
-#: paperplane-mail-test.php:2810
+#: paperplane-mail-test.php:2823
 #, php-format
 msgid "The test message to %1$s was not delivered: %2$s"
 msgstr ""
 
 #. translators: 1: date and time, 2: time elapsed (e.g. "2 hours")
-#: paperplane-mail-test.php:2823
+#: paperplane-mail-test.php:2836
 #, php-format
 msgid "This site cannot send emails since %1$s (%2$s): alerts do not reach the alert recipients. Check its mail/SMTP configuration."
 msgstr ""
 
-#: paperplane-mail-test.php:2831
+#: paperplane-mail-test.php:2844
 msgid "Alerts are sent to Telegram/Slack in the meantime."
 msgstr ""
 
-#: paperplane-mail-test.php:2832
+#: paperplane-mail-test.php:2845
 msgid "Configure Telegram or Slack in the settings to receive alerts in the meantime."
 msgstr ""
 
-#: paperplane-mail-test.php:2854
+#: paperplane-mail-test.php:2867
 msgid "Upload error. Please try again."
 msgstr ""
 
-#: paperplane-mail-test.php:2855
+#: paperplane-mail-test.php:2868
 msgid "File too large. Maximum size is 256 KB."
 msgstr ""
 
-#: paperplane-mail-test.php:2856
+#: paperplane-mail-test.php:2869
 msgid "Invalid file type. Please upload a .json file."
 msgstr ""
 
-#: paperplane-mail-test.php:2857
+#: paperplane-mail-test.php:2870
 msgid "Invalid file format. The file does not appear to be a valid PaperPlane Mail Monitor export."
 msgstr ""
 
-#: paperplane-mail-test.php:2858
+#: paperplane-mail-test.php:2871
 msgid "No valid sites found in the file."
 msgstr ""
 
-#: paperplane-mail-test.php:2859
+#: paperplane-mail-test.php:2872
 msgid "This export is password-protected: enter its password to import it."
 msgstr ""
 
-#: paperplane-mail-test.php:2860
+#: paperplane-mail-test.php:2873
 msgid "Wrong password, or the file has been modified. No sites were imported."
 msgstr ""
 
 #. translators: %d: minimum password length
-#: paperplane-mail-test.php:2864
+#: paperplane-mail-test.php:2877
 #, php-format
 msgid "The export password must be at least %d characters long."
 msgstr ""
 
 #. translators: %d: minimum password length
-#: paperplane-mail-test.php:2865
+#: paperplane-mail-test.php:2878
 msgid "The two passwords do not match."
 msgstr ""
 
-#: paperplane-mail-test.php:2870
+#: paperplane-mail-test.php:2883
 msgid "Mail Monitor — Settings"
 msgstr ""
 
-#: paperplane-mail-test.php:2882
+#: paperplane-mail-test.php:2895
 msgid "KO notification email"
 msgstr ""
 
-#: paperplane-mail-test.php:2887
+#: paperplane-mail-test.php:2900
 msgid "Alert recipient"
 msgstr ""
 
-#: paperplane-mail-test.php:2894
+#: paperplane-mail-test.php:2907
 msgid "Multiple addresses separated by comma."
 msgstr ""
 
-#: paperplane-mail-test.php:2898
+#: paperplane-mail-test.php:2911
 msgid "Silent test address"
 msgstr ""
 
-#: paperplane-mail-test.php:2905
+#: paperplane-mail-test.php:2918
 msgid "Optional. Address that receives automatic cron test emails. If empty, each monitored site sends the test to its own admin email (Settings → General). A dedicated mailbox with a delete-all rule is recommended to avoid inbox noise."
 msgstr ""
 
-#: paperplane-mail-test.php:2911
+#: paperplane-mail-test.php:2924
 msgid "For each site you can enter the client addresses (Edit): the client receives an email, in the language chosen for the site, when the site cannot send emails or is not reachable, and another one when the problem is solved. Problems of the monitoring itself (secret key, REST API blocked, child plugin) are sent only to the alert recipients above."
 msgstr ""
 
-#: paperplane-mail-test.php:2914
+#: paperplane-mail-test.php:2927
 msgid "Reply-To address"
 msgstr ""
 
-#: paperplane-mail-test.php:2922
+#: paperplane-mail-test.php:2935
 msgid "Required to send emails to clients: their replies go to this address. While it is empty, no email is sent to clients."
 msgstr ""
 
-#: paperplane-mail-test.php:2927
+#: paperplane-mail-test.php:2940
 msgid "Weekly report"
 msgstr ""
 
-#: paperplane-mail-test.php:2930
+#: paperplane-mail-test.php:2943
 msgid "Enable"
 msgstr ""
 
-#: paperplane-mail-test.php:2934
+#: paperplane-mail-test.php:2947
 msgid "Send a weekly summary email to alert recipients"
 msgstr ""
 
-#: paperplane-mail-test.php:2939
+#: paperplane-mail-test.php:2952
 msgid "Day of the week"
 msgstr ""
 
-#: paperplane-mail-test.php:2944
+#: paperplane-mail-test.php:2957
 msgid "Monday"
 msgstr ""
 
-#: paperplane-mail-test.php:2945
+#: paperplane-mail-test.php:2958
 msgid "Tuesday"
 msgstr ""
 
-#: paperplane-mail-test.php:2946
+#: paperplane-mail-test.php:2959
 msgid "Wednesday"
 msgstr ""
 
-#: paperplane-mail-test.php:2947
+#: paperplane-mail-test.php:2960
 msgid "Thursday"
 msgstr ""
 
-#: paperplane-mail-test.php:2948
+#: paperplane-mail-test.php:2961
 msgid "Friday"
 msgstr ""
 
-#: paperplane-mail-test.php:2949
+#: paperplane-mail-test.php:2962
 msgid "Saturday"
 msgstr ""
 
-#: paperplane-mail-test.php:2950
+#: paperplane-mail-test.php:2963
 msgid "Sunday"
 msgstr ""
 
-#: paperplane-mail-test.php:2960
+#: paperplane-mail-test.php:2973
 msgid "Time"
 msgstr ""
 
-#: paperplane-mail-test.php:2967
+#: paperplane-mail-test.php:2980
 msgid "Based on the timezone set in Settings → General."
 msgstr ""
 
-#: paperplane-mail-test.php:2972
+#: paperplane-mail-test.php:2985
 msgid "Telegram and Slack alerts"
 msgstr ""
 
-#: paperplane-mail-test.php:2973
+#: paperplane-mail-test.php:2986
 msgid "Optional. If this site cannot send its own emails, the alerts and recoveries of the monitored sites are sent to Telegram and/or Slack, with a message when the problem starts and one when it is solved. Once a day this site also tests its own emails, sending one to the silent test address."
 msgstr ""
 
-#: paperplane-mail-test.php:2978
+#: paperplane-mail-test.php:2991
 msgid "The daily self-test is off until you enter the silent test address above: a broken mail configuration would be noticed only when an alert has to be sent."
 msgstr ""
 
-#: paperplane-mail-test.php:2982
+#: paperplane-mail-test.php:2995
 msgid "Telegram bot token"
 msgstr ""
 
-#: paperplane-mail-test.php:2988
-#: paperplane-mail-test.php:3014
+#: paperplane-mail-test.php:3001
+#: paperplane-mail-test.php:3027
 msgid "Saved — leave empty to keep it"
 msgstr ""
 
-#: paperplane-mail-test.php:2992
+#: paperplane-mail-test.php:3005
 msgid "Create a bot with @BotFather on Telegram and paste the token here. It is stored encrypted and never shown again."
 msgstr ""
 
-#: paperplane-mail-test.php:2996
+#: paperplane-mail-test.php:3009
 msgid "Telegram chat ID"
 msgstr ""
 
-#: paperplane-mail-test.php:3003
+#: paperplane-mail-test.php:3016
 msgid "Numeric ID of the chat or group (groups start with a minus sign), or @channelname for a public channel. Add the bot to the group, or send it a message, before testing."
 msgstr ""
 
-#: paperplane-mail-test.php:3008
+#: paperplane-mail-test.php:3021
 msgid "Slack webhook URL"
 msgstr ""
 
-#: paperplane-mail-test.php:3018
+#: paperplane-mail-test.php:3031
 msgid "An Incoming Webhook of a Slack app, linked to the channel that should receive the alerts. It is stored encrypted and never shown again."
 msgstr ""
 
-#: paperplane-mail-test.php:3024
+#: paperplane-mail-test.php:3037
 msgid "Save"
 msgstr ""
 
-#: paperplane-mail-test.php:3033
+#: paperplane-mail-test.php:3046
 msgid "Export / Import"
 msgstr ""
 
-#: paperplane-mail-test.php:3034
+#: paperplane-mail-test.php:3047
 msgid "Use export and import to move the list of monitored sites to another installation."
 msgstr ""
 
-#: paperplane-mail-test.php:3036
+#: paperplane-mail-test.php:3049
 msgid "Export"
 msgstr ""
 
-#: paperplane-mail-test.php:3037
+#: paperplane-mail-test.php:3050
 msgid "Downloads a JSON file with all monitored sites. Secret keys are never exported in clear."
 msgstr ""
 
-#: paperplane-mail-test.php:3043
-#: paperplane-mail-test.php:3046
+#: paperplane-mail-test.php:3056
+#: paperplane-mail-test.php:3059
 msgid "Secret keys"
 msgstr ""
 
-#: paperplane-mail-test.php:3049
+#: paperplane-mail-test.php:3062
 msgid "Protect with a password (recommended)"
 msgstr ""
 
-#: paperplane-mail-test.php:3053
+#: paperplane-mail-test.php:3066
 msgid "Do not export the keys"
 msgstr ""
 
-#: paperplane-mail-test.php:3056
+#: paperplane-mail-test.php:3069
 msgid "Without keys, after importing you will have to enter the key of each site with Edit."
 msgstr ""
 
-#: paperplane-mail-test.php:3060
+#: paperplane-mail-test.php:3073
 msgid "Password"
 msgstr ""
 
 #. translators: %d: minimum password length
-#: paperplane-mail-test.php:3063
+#: paperplane-mail-test.php:3076
 #, php-format
 msgid "At least %d characters. It will be asked when importing: keep it separate from the file (for example in a password manager), it cannot be recovered."
 msgstr ""
 
-#: paperplane-mail-test.php:3067
+#: paperplane-mail-test.php:3080
 msgid "Confirm password"
 msgstr ""
 
-#: paperplane-mail-test.php:3071
+#: paperplane-mail-test.php:3084
 msgid "Download export file"
 msgstr ""
 
-#: paperplane-mail-test.php:3074
-#: paperplane-mail-test.php:3109
+#: paperplane-mail-test.php:3087
+#: paperplane-mail-test.php:3122
 msgid "Import"
 msgstr ""
 
-#: paperplane-mail-test.php:3075
+#: paperplane-mail-test.php:3088
 msgid "Upload an export file generated by this plugin. The secret keys in the file must still be the ones active on the respective client sites."
 msgstr ""
 
-#: paperplane-mail-test.php:3081
+#: paperplane-mail-test.php:3094
 msgid "Export file (.json)"
 msgstr ""
 
-#: paperplane-mail-test.php:3085
+#: paperplane-mail-test.php:3098
 msgid "Export password"
 msgstr ""
 
-#: paperplane-mail-test.php:3088
+#: paperplane-mail-test.php:3101
 msgid "Only for password-protected exports."
 msgstr ""
 
-#: paperplane-mail-test.php:3092
-#: paperplane-mail-test.php:3095
+#: paperplane-mail-test.php:3105
+#: paperplane-mail-test.php:3108
 msgid "Import mode"
 msgstr ""
 
-#: paperplane-mail-test.php:3098
+#: paperplane-mail-test.php:3111
 msgid "Replace all existing sites"
 msgstr ""
 
-#: paperplane-mail-test.php:3102
+#: paperplane-mail-test.php:3115
 msgid "Add to existing sites"
 msgstr ""
 
-#: paperplane-mail-test.php:3105
+#: paperplane-mail-test.php:3118
 msgid "\"Replace\" will permanently delete all currently monitored sites."
 msgstr ""
