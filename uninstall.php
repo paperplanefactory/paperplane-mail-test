@@ -28,6 +28,12 @@ foreach ( array(
 	'pp_mm_cron_lock',
 	'pp_mm_last_cron_run',
 	'pp_mm_history_purged',
+	'pp_mm_telegram_token',
+	'pp_mm_telegram_chat_id',
+	'pp_mm_slack_webhook',
+	'pp_mm_channel_status',
+	'pp_mm_own_mail_ko',
+	'pp_mm_self_test_last',
 ) as $option ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- scope di uninstall.php.
 	delete_option( $option );
 }

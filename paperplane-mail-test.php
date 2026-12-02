@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PaperPlane Mail Test
  * Description: Monitors mail function on client sites. Requires PaperPlane Mail Test Child installed on each site.
- * Version: 1.3.2
+ * Version: 1.4.0
  * Requires at least: 5.9
  * Requires PHP: 8.0
  * Author: Paper Plane Factory
@@ -685,6 +685,7 @@ function pp_mm_run_checks() {
 			pp_mm_apply_result( $site, pp_mm_check_site( $site, $silent_test ), 'cron' );
 		}
 		pp_mm_maybe_send_weekly_report();
+		pp_mm_maybe_self_test();
 		pp_mm_maybe_purge_history();
 	} finally {
 		delete_option( 'pp_mm_cron_lock' );
@@ -1079,10 +1080,251 @@ function pp_mm_email_html( array $parts, array $context ): string {
 	return is_string( $filtered ) && trim( $filtered ) !== '' ? $filtered : $html;
 }
 
-/** Compone (vedi pp_mm_email_html()) e invia una mail HTML. */
+/**
+ * Compone (vedi pp_mm_email_html()) e invia una mail HTML.
+ * Se l'invio fallisce, un avviso o un ripristino destinato all'agenzia viene inoltrato su Telegram/Slack.
+ */
 function pp_mm_send_mail( array $recipients, string $subject, array $parts, array $context, array $headers = array() ): bool {
 	$body = pp_mm_email_html( $parts, $context );
-	return (bool) wp_mail( $recipients, $subject, $body, array_merge( array( 'Content-Type: text/html; charset=UTF-8' ), $headers ) );
+	pp_mm_last_mail_error( '' );
+	$sent = (bool) wp_mail( $recipients, $subject, $body, array_merge( array( 'Content-Type: text/html; charset=UTF-8' ), $headers ) );
+	pp_mm_track_own_mail( $sent );
+	if ( ! $sent && in_array( $context['type'] ?? '', array( 'alert', 'recovery' ), true ) ) {
+		pp_mm_notify_channels( pp_mm_parts_to_text( $subject, $parts ) );
+	}
+	return $sent;
+}
+
+// ─── Canali di riserva: Telegram e Slack ──────────────────────────────────────
+// Se il sito centrale non riesce a inviare le proprie mail, gli avvisi arrivano su Telegram e/o Slack:
+// un messaggio al primo fallimento (uno per episodio), l'inoltro degli avvisi e dei ripristini persi e
+// un messaggio quando le mail ripartono. Un'autoverifica giornaliera scopre il guasto anche quando non ci
+// sono avvisi da inviare. Token e webhook sono salvati cifrati e non vengono mai mostrati.
+
+define( 'PP_MM_OPTION_TELEGRAM_TOKEN', 'pp_mm_telegram_token' );
+define( 'PP_MM_OPTION_TELEGRAM_CHAT', 'pp_mm_telegram_chat_id' );
+define( 'PP_MM_OPTION_SLACK_WEBHOOK', 'pp_mm_slack_webhook' );
+define( 'PP_MM_OPTION_CHANNEL_STATUS', 'pp_mm_channel_status' );
+define( 'PP_MM_OPTION_OWN_MAIL_KO', 'pp_mm_own_mail_ko' );
+define( 'PP_MM_OPTION_SELF_TEST_LAST', 'pp_mm_self_test_last' );
+define( 'PP_MM_CHANNEL_TIMEOUT', 10 );
+
+/** Ultimo errore di wp_mail() (dall'azione wp_mail_failed): lo legge e, se $set non è null, lo imposta. */
+function pp_mm_last_mail_error( ?string $set = null ): string {
+	static $error = '';
+	if ( $set !== null ) {
+		$error = $set;
+	}
+	return $error;
+}
+
+add_action(
+	'wp_mail_failed',
+	function ( $wp_error ) {
+		if ( $wp_error instanceof WP_Error ) {
+			pp_mm_last_mail_error( pp_mm_client_detail( $wp_error->get_error_message() ) );
+		}
+	}
+);
+
+function pp_mm_telegram_token(): string {
+	return pp_mm_decrypt( (string) get_option( PP_MM_OPTION_TELEGRAM_TOKEN, '' ) );
+}
+
+function pp_mm_slack_webhook(): string {
+	return pp_mm_decrypt( (string) get_option( PP_MM_OPTION_SLACK_WEBHOOK, '' ) );
+}
+
+/** Canali configurati (nome => true). */
+function pp_mm_configured_channels(): array {
+	$channels = array();
+	if ( pp_mm_telegram_token() !== '' && (string) get_option( PP_MM_OPTION_TELEGRAM_CHAT, '' ) !== '' ) {
+		$channels['telegram'] = true;
+	}
+	if ( pp_mm_slack_webhook() !== '' ) {
+		$channels['slack'] = true;
+	}
+	return $channels;
+}
+
+function pp_mm_is_valid_telegram_token( string $token ): bool {
+	return (bool) preg_match( '/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/', $token );
+}
+
+/** ID di una chat Telegram: numerico (anche negativo per i gruppi) o @nomecanale. */
+function pp_mm_sanitize_telegram_chat( string $chat ): string {
+	$chat = trim( $chat );
+	return preg_match( '/^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/', $chat ) ? $chat : '';
+}
+
+function pp_mm_is_valid_slack_webhook( string $url ): bool {
+	return (bool) preg_match( '#^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$#', $url );
+}
+
+/**
+ * Testo semplice di una mail del plugin (per Telegram/Slack): oggetto, introduzione, righe e chiusura.
+ * I link diventano "testo: URL".
+ */
+function pp_mm_parts_to_text( string $subject, array $parts ): string {
+	$plain = static function ( string $html ): string {
+		$html = preg_replace( '#<a\s[^>]*href="([^"]*)"[^>]*>(.*?)</a>#is', '$2: $1', $html );
+		$text = html_entity_decode( wp_strip_all_tags( (string) $html ), ENT_QUOTES, 'UTF-8' );
+		return trim( preg_replace( '/[ \t]+/', ' ', $text ) );
+	};
+	$lines = array( $subject, '' );
+	if ( ! empty( $parts['intro'] ) ) {
+		$lines[] = $plain( $parts['intro'] );
+	}
+	foreach ( $parts['rows'] ?? array() as $label => $value ) {
+		$lines[] = $label . ': ' . $plain( (string) $value );
+	}
+	if ( ! empty( $parts['footer'] ) ) {
+		$lines[] = '';
+		$lines[] = $plain( $parts['footer'] );
+	}
+	return trim( implode( "\n", $lines ) );
+}
+
+/**
+ * Invia un messaggio su un canale. Restituisce '' se è andato a buon fine, altrimenti l'errore
+ * (senza token né URL del webhook). L'esito resta nelle impostazioni.
+ */
+function pp_mm_channel_send( string $channel, string $text ): string {
+	$text   = mb_strimwidth( $text, 0, 3500, '…' ); // Telegram accetta al massimo 4096 caratteri.
+	$secret = '';
+	$args   = array(
+		'timeout'     => PP_MM_CHANNEL_TIMEOUT,
+		'redirection' => 0,
+	);
+	if ( $channel === 'telegram' ) {
+		$secret = pp_mm_telegram_token();
+		$chat   = (string) get_option( PP_MM_OPTION_TELEGRAM_CHAT, '' );
+		if ( $secret === '' || $chat === '' ) {
+			return __( 'Telegram is not configured.', 'paperplane-mail-test' );
+		}
+		$url          = 'https://api.telegram.org/bot' . $secret . '/sendMessage';
+		$args['body'] = array(
+			'chat_id'                  => $chat,
+			'text'                     => $text,
+			'disable_web_page_preview' => 'true',
+		);
+	} elseif ( $channel === 'slack' ) {
+		$secret = pp_mm_slack_webhook();
+		if ( $secret === '' ) {
+			return __( 'Slack is not configured.', 'paperplane-mail-test' );
+		}
+		$url             = $secret;
+		$args['headers'] = array( 'Content-Type' => 'application/json; charset=utf-8' );
+		// Slack interpreta &, < e > come markup: vanno sostituiti con le entità.
+		$args['body'] = (string) wp_json_encode( array( 'text' => str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $text ) ) );
+	} else {
+		return 'Unknown channel.';
+	}
+
+	$response = wp_remote_post( $url, $args );
+	$error    = '';
+	if ( is_wp_error( $response ) ) {
+		$error = $response->get_error_message();
+	} else {
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = (string) wp_remote_retrieve_body( $response );
+		if ( $channel === 'telegram' ) {
+			$json = json_decode( $body, true );
+			if ( $code !== 200 || empty( $json['ok'] ) ) {
+				$error = 'HTTP ' . $code . ( isset( $json['description'] ) ? ' — ' . $json['description'] : '' );
+			}
+		} elseif ( $code !== 200 ) {
+			$error = 'HTTP ' . $code . ( $body !== '' ? ' — ' . mb_strimwidth( $body, 0, 120, '…' ) : '' );
+		}
+	}
+	// Il token di Telegram è nell'URL e il webhook di Slack è esso stesso il segreto: mai negli errori.
+	$error = trim( str_replace( array( $secret, rawurlencode( $secret ) ), '***', sanitize_text_field( $error ) ) );
+
+	$status             = (array) get_option( PP_MM_OPTION_CHANNEL_STATUS, array() );
+	$status[ $channel ] = array(
+		'time'  => time(),
+		'error' => $error,
+	);
+	update_option( PP_MM_OPTION_CHANNEL_STATUS, $status, false );
+	return $error;
+}
+
+/** Invia un messaggio su tutti i canali configurati. Restituisce il numero di canali che l'hanno ricevuto. */
+function pp_mm_notify_channels( string $text ): int {
+	$delivered = 0;
+	foreach ( array_keys( pp_mm_configured_channels() ) as $channel ) {
+		if ( pp_mm_channel_send( $channel, $text ) === '' ) {
+			++$delivered;
+		}
+	}
+	return $delivered;
+}
+
+/** Nome del sito centrale nei messaggi: il dominio. */
+function pp_mm_own_site_name(): string {
+	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	return $host !== '' ? $host : home_url();
+}
+
+/**
+ * Registra l'esito di una mail inviata dal sito centrale. Al primo fallimento avvisa i canali (una volta
+ * per episodio); alla prima mail riuscita dopo un fallimento comunica il ripristino.
+ */
+function pp_mm_track_own_mail( bool $sent ): void {
+	$ko = get_option( PP_MM_OPTION_OWN_MAIL_KO, array() );
+	if ( ! $sent ) {
+		if ( is_array( $ko ) && ! empty( $ko['since'] ) ) {
+			return;
+		}
+		$error = pp_mm_last_mail_error();
+		update_option(
+			PP_MM_OPTION_OWN_MAIL_KO,
+			array(
+				'since' => time(),
+				'error' => $error,
+			),
+			false
+		);
+		$text = sprintf( /* translators: %s: domain of the central site */ __( '[PaperPlane Mail Test issue] The central site %s cannot send emails', 'paperplane-mail-test' ), pp_mm_own_site_name() )
+			. "\n\n" . __( 'Alerts and recoveries of the monitored sites will be sent here until the problem is solved. Check the mail/SMTP configuration of the central site.', 'paperplane-mail-test' )
+			. ( $error !== '' ? "\n" . __( 'Error', 'paperplane-mail-test' ) . ': ' . $error : '' )
+			. "\n" . __( 'Date', 'paperplane-mail-test' ) . ': ' . wp_date( 'Y/m/d H:i' );
+		pp_mm_notify_channels( $text );
+		return;
+	}
+	if ( is_array( $ko ) && ! empty( $ko['since'] ) ) {
+		delete_option( PP_MM_OPTION_OWN_MAIL_KO );
+		$since = (int) $ko['since'];
+		pp_mm_notify_channels(
+			sprintf( /* translators: %s: domain of the central site */ __( '[PaperPlane Mail Test resolved] The central site %s sends emails again', 'paperplane-mail-test' ), pp_mm_own_site_name() )
+			. "\n\n" . __( 'KO since', 'paperplane-mail-test' ) . ': ' . wp_date( 'Y/m/d H:i', $since ) . ' (' . human_time_diff( $since, time() ) . ')'
+		);
+	}
+}
+
+/**
+ * Autoverifica delle mail del sito centrale, dal cron: una al giorno verso l'indirizzo di test silenzioso
+ * (ogni ora mentre le mail non partono, per accorgersi presto del ripristino). Solo se c'è un canale
+ * configurato: senza canali non ci sarebbe modo di avvisare.
+ */
+function pp_mm_maybe_self_test(): void {
+	$address = (string) get_option( PP_MM_OPTION_SILENT_TEST, '' );
+	if ( $address === '' || ! pp_mm_configured_channels() ) {
+		return;
+	}
+	$ko       = get_option( PP_MM_OPTION_OWN_MAIL_KO, array() );
+	$interval = ( is_array( $ko ) && ! empty( $ko['since'] ) ) ? HOUR_IN_SECONDS - 5 * MINUTE_IN_SECONDS : DAY_IN_SECONDS - 5 * MINUTE_IN_SECONDS;
+	if ( time() - (int) get_option( PP_MM_OPTION_SELF_TEST_LAST, 0 ) < $interval ) {
+		return;
+	}
+	update_option( PP_MM_OPTION_SELF_TEST_LAST, time(), false );
+	pp_mm_last_mail_error( '' );
+	$sent = (bool) wp_mail(
+		$address,
+		sprintf( /* translators: %s: domain of the central site */ __( '[PaperPlane Mail Test] Self-test of the central site %s', 'paperplane-mail-test' ), pp_mm_own_site_name() ),
+		__( 'Automatic test of the mail function of the central site. No action needed.', 'paperplane-mail-test' )
+	);
+	pp_mm_track_own_mail( $sent );
 }
 
 // ─── Avvisi al cliente ────────────────────────────────────────────────────────
@@ -1182,7 +1424,10 @@ function pp_mm_send_client_mail( array $site, string $type, callable $build ): b
 			pp_mm_load_translations( $site_lang );
 		}
 	}
-	return (bool) wp_mail( $recipients, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . $reply_to ) );
+	pp_mm_last_mail_error( '' );
+	$sent = (bool) wp_mail( $recipients, $subject, $body, array( 'Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . $reply_to ) );
+	pp_mm_track_own_mail( $sent );
+	return $sent;
 }
 
 /**
@@ -1462,6 +1707,64 @@ function pp_mm_register_settings() {
 			},
 		)
 	);
+	register_setting(
+		'pp_mm_settings',
+		PP_MM_OPTION_TELEGRAM_TOKEN,
+		array(
+			'sanitize_callback' => function ( $v ) {
+				return pp_mm_sanitize_channel_secret( PP_MM_OPTION_TELEGRAM_TOKEN, (string) $v, 'pp_mm_telegram_token_remove', 'pp_mm_is_valid_telegram_token', __( 'The Telegram bot token is not valid: the previous one has been kept.', 'paperplane-mail-test' ) );
+			},
+		)
+	);
+	register_setting(
+		'pp_mm_settings',
+		PP_MM_OPTION_TELEGRAM_CHAT,
+		array(
+			'sanitize_callback' => function ( $v ) {
+				$chat = pp_mm_sanitize_telegram_chat( (string) $v );
+				if ( $chat === '' && trim( (string) $v ) !== '' ) {
+					add_settings_error( PP_MM_OPTION_TELEGRAM_CHAT, 'invalid', __( 'The Telegram chat ID is not valid: use the numeric ID (negative for groups) or @channelname.', 'paperplane-mail-test' ) );
+					return (string) get_option( PP_MM_OPTION_TELEGRAM_CHAT, '' );
+				}
+				return $chat;
+			},
+		)
+	);
+	register_setting(
+		'pp_mm_settings',
+		PP_MM_OPTION_SLACK_WEBHOOK,
+		array(
+			'sanitize_callback' => function ( $v ) {
+				return pp_mm_sanitize_channel_secret( PP_MM_OPTION_SLACK_WEBHOOK, (string) $v, 'pp_mm_slack_webhook_remove', 'pp_mm_is_valid_slack_webhook', __( 'The Slack webhook URL is not valid (it must start with https://hooks.slack.com/services/): the previous one has been kept.', 'paperplane-mail-test' ) );
+			},
+		)
+	);
+}
+
+/**
+ * Token o webhook di un canale dal modulo delle impostazioni: vuoto = resta quello salvato, casella
+ * "Rimuovi" = cancellato, valore nuovo = validato e salvato cifrato. Il valore salvato non viene mai
+ * mostrato nel modulo.
+ */
+function pp_mm_sanitize_channel_secret( string $option, string $value, string $remove_field, callable $is_valid, string $invalid_message ): string {
+	$value = trim( $value );
+	// Alla prima scrittura WordPress sanifica due volte (update_option → add_option): un valore già cifrato resta com'è.
+	if ( str_starts_with( $value, 'enc1:' ) ) {
+		return $value;
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificato da options.php.
+	if ( ! empty( $_POST[ $remove_field ] ) ) {
+		return '';
+	}
+	$stored = (string) get_option( $option, '' );
+	if ( $value === '' ) {
+		return $stored;
+	}
+	if ( ! $is_valid( $value ) ) {
+		add_settings_error( $option, 'invalid', $invalid_message );
+		return $stored;
+	}
+	return pp_mm_encrypt( $value );
 }
 
 // ─── Export cifrato ──────────────────────────────────────────────────────────
@@ -1536,6 +1839,20 @@ function pp_mm_handle_actions() {
 	$page_url = admin_url( 'admin.php?page=pp-mail-monitor' );
 	// ID del sito: le azioni usano l'ID stabile della riga, mai la posizione nella lista.
 	$site_id = absint( $_POST['pp_mm_site_id'] ?? 0 );
+
+	// ── Messaggio di prova su Telegram / Slack ────────────────────────────────
+	if ( $action === 'test_channel' && check_admin_referer( 'pp_mm_channel_test' ) ) {
+		$channel = sanitize_key( wp_unslash( $_POST['pp_mm_channel'] ?? '' ) );
+		if ( in_array( $channel, array( 'telegram', 'slack' ), true ) ) {
+			pp_mm_channel_send(
+				$channel,
+				sprintf( /* translators: %s: domain of the central site */ __( '[PaperPlane Mail Test] Test message from %s', 'paperplane-mail-test' ), pp_mm_own_site_name() )
+				. "\n\n" . __( 'If you read this, alerts will reach this chat when the central site cannot send emails.', 'paperplane-mail-test' )
+			);
+		}
+		wp_safe_redirect( add_query_arg( 'pp_mm_channel_tested', $channel, admin_url( 'admin.php?page=pp-mail-monitor-settings' ) ) . '#pp-mm-channels' );
+		exit;
+	}
 
 	// ── Aggiungi sito ──────────────────────────────────────────────────────────
 	if ( $action === 'add_site' && check_admin_referer( 'pp_mm_add' ) ) {
@@ -1943,6 +2260,8 @@ function pp_mm_render_sites_page() {
 				?>
 			</p></div>
 		<?php endif; ?>
+
+		<?php pp_mm_render_own_mail_notice(); ?>
 
 		<?php if ( pp_mm_client_reply_to() === '' && pp_mm_count_sites_with_clients() > 0 ) : ?>
 			<div class="notice notice-warning"><p>
@@ -2451,6 +2770,69 @@ function pp_mm_render_history_page( int $site_id ) {
 
 // ─── Pagina: Impostazioni ─────────────────────────────────────────────────────
 
+/** Esito dell'ultimo invio su un canale e pulsante "Invia messaggio di prova". */
+function pp_mm_render_channel_status( string $channel, bool $configured ): void {
+	if ( ! $configured ) {
+		return;
+	}
+	$status = ( (array) get_option( PP_MM_OPTION_CHANNEL_STATUS, array() ) )[ $channel ] ?? null;
+	echo '<p>';
+	if ( is_array( $status ) && ! empty( $status['time'] ) ) {
+		$when = wp_date( 'Y/m/d H:i', (int) $status['time'] );
+		if ( ( $status['error'] ?? '' ) === '' ) {
+			/* translators: %s: date and time */
+			echo '<span style="color:#00a32a">' . esc_html( sprintf( __( 'Last message delivered on %s.', 'paperplane-mail-test' ), $when ) ) . '</span> ';
+		} else {
+			/* translators: 1: date and time, 2: error */
+			echo '<span style="color:#b32d2e">' . esc_html( sprintf( __( 'Last message failed on %1$s: %2$s', 'paperplane-mail-test' ), $when, $status['error'] ) ) . '</span> ';
+		}
+	}
+	echo '<button type="submit" class="button" form="pp_mm_channel_test_form" name="pp_mm_channel" value="' . esc_attr( $channel ) . '">'
+		. esc_html__( 'Send a test message', 'paperplane-mail-test' ) . '</button>';
+	echo '</p>';
+}
+
+/** Avviso dopo un messaggio di prova. */
+function pp_mm_render_channel_test_notice( string $channel ): void {
+	$names  = array(
+		'telegram' => 'Telegram',
+		'slack'    => 'Slack',
+	);
+	$status = ( (array) get_option( PP_MM_OPTION_CHANNEL_STATUS, array() ) )[ $channel ] ?? null;
+	if ( ! isset( $names[ $channel ] ) || ! is_array( $status ) ) {
+		return;
+	}
+	if ( ( $status['error'] ?? '' ) === '' ) {
+		/* translators: %s: Telegram or Slack */
+		echo '<div class="notice notice-success inline is-dismissible"><p>' . esc_html( sprintf( __( 'Test message sent to %s.', 'paperplane-mail-test' ), $names[ $channel ] ) ) . '</p></div>';
+	} else {
+		/* translators: 1: Telegram or Slack, 2: error */
+		echo '<div class="notice notice-error inline is-dismissible"><p>' . esc_html( sprintf( __( 'The test message to %1$s was not delivered: %2$s', 'paperplane-mail-test' ), $names[ $channel ], $status['error'] ) ) . '</p></div>';
+	}
+}
+
+/** Avviso nelle pagine del plugin quando il sito centrale non riesce a inviare email. */
+function pp_mm_render_own_mail_notice(): void {
+	$ko = get_option( PP_MM_OPTION_OWN_MAIL_KO, array() );
+	if ( ! is_array( $ko ) || empty( $ko['since'] ) ) {
+		return;
+	}
+	$since = (int) $ko['since'];
+	$text  = sprintf(
+		/* translators: 1: date and time, 2: time elapsed (e.g. "2 hours") */
+		__( 'This site cannot send emails since %1$s (%2$s): alerts do not reach the alert recipients. Check its mail/SMTP configuration.', 'paperplane-mail-test' ),
+		wp_date( 'Y/m/d H:i', $since ),
+		human_time_diff( $since, time() )
+	);
+	if ( ! empty( $ko['error'] ) ) {
+		$text .= ' ' . __( 'Error', 'paperplane-mail-test' ) . ': ' . $ko['error'];
+	}
+	$text .= ' ' . ( pp_mm_configured_channels()
+		? __( 'Alerts are sent to Telegram/Slack in the meantime.', 'paperplane-mail-test' )
+		: __( 'Configure Telegram or Slack in the settings to receive alerts in the meantime.', 'paperplane-mail-test' ) );
+	echo '<div class="notice notice-error"><p>' . esc_html( $text ) . '</p></div>';
+}
+
 function pp_mm_render_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'paperplane-mail-test' ) );
@@ -2462,6 +2844,11 @@ function pp_mm_render_settings_page() {
 	$weekly_enabled = (int) get_option( PP_MM_OPTION_WEEKLY_ENABLED, 0 );
 	$weekly_day     = (int) get_option( PP_MM_OPTION_WEEKLY_DAY, 1 );
 	$weekly_hour    = (int) get_option( PP_MM_OPTION_WEEKLY_HOUR, 8 );
+	$has_tg_token   = (string) get_option( PP_MM_OPTION_TELEGRAM_TOKEN, '' ) !== '';
+	$tg_chat        = (string) get_option( PP_MM_OPTION_TELEGRAM_CHAT, '' );
+	$has_slack      = (string) get_option( PP_MM_OPTION_SLACK_WEBHOOK, '' ) !== '';
+	$channels       = pp_mm_configured_channels();
+	$tested         = sanitize_key( wp_unslash( $_GET['pp_mm_channel_tested'] ?? '' ) );
 
 	$import_errors    = array(
 		'upload'     => __( 'Upload error. Please try again.', 'paperplane-mail-test' ),
@@ -2482,6 +2869,8 @@ function pp_mm_render_settings_page() {
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Mail Monitor — Settings', 'paperplane-mail-test' ); ?></h1>
 		<hr class="wp-header-end">
+		<?php settings_errors(); ?>
+		<?php pp_mm_render_own_mail_notice(); ?>
 
 		<?php if ( $import_error_key && isset( $import_errors[ $import_error_key ] ) ) : ?>
 			<div class="notice notice-error is-dismissible"><p><?php echo esc_html( $import_errors[ $import_error_key ] ); ?></p></div>
@@ -2580,7 +2969,64 @@ function pp_mm_render_settings_page() {
 				</tr>
 			</table>
 
+			<h2 id="pp-mm-channels"><?php esc_html_e( 'Telegram and Slack alerts', 'paperplane-mail-test' ); ?></h2>
+			<p><?php esc_html_e( 'Optional. If this site cannot send its own emails, the alerts and recoveries of the monitored sites are sent to Telegram and/or Slack, with a message when the problem starts and one when it is solved. Once a day this site also tests its own emails, sending one to the silent test address.', 'paperplane-mail-test' ); ?></p>
+			<?php if ( $tested !== '' ) : ?>
+				<?php pp_mm_render_channel_test_notice( $tested ); ?>
+			<?php endif; ?>
+			<?php if ( $channels && (string) get_option( PP_MM_OPTION_SILENT_TEST, '' ) === '' ) : ?>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The daily self-test is off until you enter the silent test address above: a broken mail configuration would be noticed only when an alert has to be sent.', 'paperplane-mail-test' ); ?></p></div>
+			<?php endif; ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><label for="pp_mm_telegram_token"><?php esc_html_e( 'Telegram bot token', 'paperplane-mail-test' ); ?></label></th>
+					<td>
+						<input type="password" id="pp_mm_telegram_token"
+							name="<?php echo esc_attr( PP_MM_OPTION_TELEGRAM_TOKEN ); ?>"
+							value="" class="regular-text" autocomplete="off"
+							aria-describedby="pp_mm_telegram_token_desc"
+							placeholder="<?php echo $has_tg_token ? esc_attr__( 'Saved — leave empty to keep it', 'paperplane-mail-test' ) : '123456789:AA…'; ?>">
+						<?php if ( $has_tg_token ) : ?>
+							<label style="margin-left:8px"><input type="checkbox" name="pp_mm_telegram_token_remove" value="1"> <?php esc_html_e( 'Remove', 'paperplane-mail-test' ); ?></label>
+						<?php endif; ?>
+						<p class="description" id="pp_mm_telegram_token_desc"><?php esc_html_e( 'Create a bot with @BotFather on Telegram and paste the token here. It is stored encrypted and never shown again.', 'paperplane-mail-test' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="pp_mm_telegram_chat"><?php esc_html_e( 'Telegram chat ID', 'paperplane-mail-test' ); ?></label></th>
+					<td>
+						<input type="text" id="pp_mm_telegram_chat"
+							name="<?php echo esc_attr( PP_MM_OPTION_TELEGRAM_CHAT ); ?>"
+							value="<?php echo esc_attr( $tg_chat ); ?>"
+							class="regular-text" aria-describedby="pp_mm_telegram_chat_desc"
+							placeholder="-1001234567890">
+						<p class="description" id="pp_mm_telegram_chat_desc"><?php esc_html_e( 'Numeric ID of the chat or group (groups start with a minus sign), or @channelname for a public channel. Add the bot to the group, or send it a message, before testing.', 'paperplane-mail-test' ); ?></p>
+						<?php pp_mm_render_channel_status( 'telegram', isset( $channels['telegram'] ) ); ?>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="pp_mm_slack_webhook"><?php esc_html_e( 'Slack webhook URL', 'paperplane-mail-test' ); ?></label></th>
+					<td>
+						<input type="password" id="pp_mm_slack_webhook"
+							name="<?php echo esc_attr( PP_MM_OPTION_SLACK_WEBHOOK ); ?>"
+							value="" class="regular-text" autocomplete="off"
+							aria-describedby="pp_mm_slack_webhook_desc"
+							placeholder="<?php echo $has_slack ? esc_attr__( 'Saved — leave empty to keep it', 'paperplane-mail-test' ) : 'https://hooks.slack.com/services/…'; ?>">
+						<?php if ( $has_slack ) : ?>
+							<label style="margin-left:8px"><input type="checkbox" name="pp_mm_slack_webhook_remove" value="1"> <?php esc_html_e( 'Remove', 'paperplane-mail-test' ); ?></label>
+						<?php endif; ?>
+						<p class="description" id="pp_mm_slack_webhook_desc"><?php esc_html_e( 'An Incoming Webhook of a Slack app, linked to the channel that should receive the alerts. It is stored encrypted and never shown again.', 'paperplane-mail-test' ); ?></p>
+						<?php pp_mm_render_channel_status( 'slack', isset( $channels['slack'] ) ); ?>
+					</td>
+				</tr>
+			</table>
+
 			<?php submit_button( __( 'Save', 'paperplane-mail-test' ) ); ?>
+		</form>
+		<?php // Modulo dei pulsanti "Invia messaggio di prova" (attributo form): fuori dal modulo delle impostazioni. ?>
+		<form method="post" id="pp_mm_channel_test_form">
+			<?php wp_nonce_field( 'pp_mm_channel_test' ); ?>
+			<input type="hidden" name="pp_mm_action" value="test_channel">
 		</form>
 
 		<hr>
