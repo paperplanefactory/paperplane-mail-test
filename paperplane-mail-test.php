@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PaperPlane Mail Test
  * Description: Monitors mail function on client sites. Requires PaperPlane Mail Test Child installed on each site.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Requires at least: 5.9
  * Requires PHP: 8.0
  * Author: Paper Plane Factory
@@ -1126,6 +1126,19 @@ add_action(
 		}
 	}
 );
+
+// Qualsiasi mail inviata con successo da questo sito (anche di altri plugin, es. "Email Test" di
+// WP Mail SMTP) dimostra che l'invio funziona di nuovo: chiude subito l'episodio di KO. Gli avvisi
+// di KO restano legati alle sole mail del plugin, per non scattare su errori di altri plugin
+// (es. un modulo con un indirizzo sbagliato).
+add_action( 'wp_mail_succeeded', 'pp_mm_on_mail_succeeded' );
+
+function pp_mm_on_mail_succeeded(): void {
+	$ko = get_option( PP_MM_OPTION_OWN_MAIL_KO, array() );
+	if ( is_array( $ko ) && ! empty( $ko['since'] ) ) {
+		pp_mm_track_own_mail( true );
+	}
+}
 
 function pp_mm_telegram_token(): string {
 	return pp_mm_decrypt( (string) get_option( PP_MM_OPTION_TELEGRAM_TOKEN, '' ) );

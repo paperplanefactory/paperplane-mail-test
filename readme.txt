@@ -3,7 +3,7 @@ Contributors: paperplanefactory
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,9 @@ PaperPlane Mail Test monitors the mail function on your client sites from a cent
 Each client site must have the PaperPlane Mail Test Child plugin installed and configured.
 
 == Changelog ==
+
+= 1.4.1 =
+* Il ripristino delle email del sito centrale viene riconosciuto con qualsiasi email inviata con successo (anche l'"Email Test" di WP Mail SMTP), non solo con quelle del plugin: il messaggio su Telegram/Slack e la scomparsa dell'avviso sono immediati
 
 = 1.4.0 =
 * Avvisi su Telegram e Slack se il sito centrale non riesce a inviare le proprie email: messaggio all'inizio e alla fine del problema, con l'inoltro degli avvisi e dei ripristini dei siti monitorati che non sono partiti via mail

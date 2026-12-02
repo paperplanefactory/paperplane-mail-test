@@ -161,7 +161,7 @@ With many sites the list offers **search** by name or URL, **filters** by status
 
 If the central site itself cannot send emails (broken SMTP, blocked port, expired credentials), its KO alerts would be lost. Configure Telegram and/or Slack under **Mail Monitor → Settings → Telegram and Slack alerts** and, when an email of this site fails:
 
-- the channels receive one message when the problem starts (with the mailer error, email addresses removed) and one when this site sends emails again, with how long it lasted;
+- the channels receive one message when the problem starts (with the mailer error, email addresses removed) and one when this site sends emails again, with how long it lasted. Any email sent successfully by this site ends the problem, including emails of other plugins (e.g. the WP Mail SMTP "Email Test"); the problem starts only from emails of this plugin;
 - the KO alerts and recoveries of the monitored sites that could not be sent by email are forwarded to the channels with the same content.
 
 **Daily self-test.** When at least one channel and the **silent test address** are configured, once a day the central site sends an email to the silent test address, so a broken mail configuration is noticed even when there are no alerts to send. While emails fail, the self-test runs every hour, so the recovery is noticed quickly.
