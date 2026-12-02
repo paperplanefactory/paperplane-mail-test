@@ -4,7 +4,13 @@ use PHPUnit\Framework\TestCase;
 
 class ChannelsTest extends TestCase {
 
-	private const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw1';
+	/**
+	 * Token finto, composto a runtime: nel codice non c'è una stringa che somigli a un token vero
+	 * (la secret scanning di GitHub la segnalerebbe).
+	 */
+	private static function token(): string {
+		return '123456789:' . str_repeat( 'A', 35 );
+	}
 
 	protected function setUp(): void {
 		$GLOBALS['pp_test_options']  = array();
@@ -17,12 +23,12 @@ class ChannelsTest extends TestCase {
 	}
 
 	private function configure_telegram(): void {
-		update_option( PP_MM_OPTION_TELEGRAM_TOKEN, pp_mm_encrypt( self::TOKEN ) );
+		update_option( PP_MM_OPTION_TELEGRAM_TOKEN, pp_mm_encrypt( self::token() ) );
 		update_option( PP_MM_OPTION_TELEGRAM_CHAT, '-1001234567890' );
 	}
 
 	public function test_validators(): void {
-		$this->assertTrue( pp_mm_is_valid_telegram_token( self::TOKEN ) );
+		$this->assertTrue( pp_mm_is_valid_telegram_token( self::token() ) );
 		$this->assertFalse( pp_mm_is_valid_telegram_token( 'abc:def' ) );
 		$this->assertSame( '-1001234567890', pp_mm_sanitize_telegram_chat( ' -1001234567890 ' ) );
 		$this->assertSame( '@avvisi_pp', pp_mm_sanitize_telegram_chat( '@avvisi_pp' ) );
@@ -49,7 +55,7 @@ class ChannelsTest extends TestCase {
 
 	public function test_channels_need_full_configuration(): void {
 		$this->assertSame( array(), pp_mm_configured_channels() );
-		update_option( PP_MM_OPTION_TELEGRAM_TOKEN, pp_mm_encrypt( self::TOKEN ) );
+		update_option( PP_MM_OPTION_TELEGRAM_TOKEN, pp_mm_encrypt( self::token() ) );
 		$this->assertSame( array(), pp_mm_configured_channels(), 'senza chat ID' );
 		update_option( PP_MM_OPTION_TELEGRAM_CHAT, '42' );
 		update_option( PP_MM_OPTION_SLACK_WEBHOOK, pp_mm_encrypt( 'https://hooks.slack.com/services/T/B/X' ) );
@@ -60,11 +66,11 @@ class ChannelsTest extends TestCase {
 		$this->configure_telegram();
 		$GLOBALS['pp_test_response'] = array(
 			'code' => 401,
-			'body' => '{"ok":false,"description":"Unauthorized for bot' . self::TOKEN . '"}',
+			'body' => '{"ok":false,"description":"Unauthorized for bot' . self::token() . '"}',
 		);
 		$error                       = pp_mm_channel_send( 'telegram', 'ciao' );
 		$this->assertStringStartsWith( 'HTTP 401', $error );
-		$this->assertStringNotContainsString( self::TOKEN, $error );
+		$this->assertStringNotContainsString( self::token(), $error );
 		$this->assertSame( $error, get_option( PP_MM_OPTION_CHANNEL_STATUS )['telegram']['error'] );
 		$this->assertSame( 0, $GLOBALS['pp_test_requests'][0]['args']['redirection'] );
 	}
