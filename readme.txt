@@ -3,7 +3,7 @@ Contributors: paperplanefactory
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,10 @@ PaperPlane Mail Test monitors the mail function on your client sites from a cent
 Each client site must have the PaperPlane Mail Test Child plugin installed and configured.
 
 == Changelog ==
+
+= 1.4.2 =
+* Fix: nelle Impostazioni, l'errore di un'importazione, di un'esportazione o l'esito di una prova Telegram/Slack non ricompare più dopo aver salvato
+* Import: il file è obbligatorio, il modulo non parte più senza averlo scelto
 
 = 1.4.1 =
 * Il ripristino delle email del sito centrale viene riconosciuto con qualsiasi email inviata con successo (anche l'"Email Test" di WP Mail SMTP), non solo con quelle del plugin: il messaggio su Telegram/Slack e la scomparsa dell'avviso sono immediati
