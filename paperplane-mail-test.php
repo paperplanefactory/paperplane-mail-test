@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PaperPlane Mail Test
  * Description: Monitors mail function on client sites. Requires PaperPlane Mail Test Child installed on each site.
- * Version: 1.4.2
+ * Version: 1.4.3
  * Requires at least: 5.9
  * Requires PHP: 8.0
  * Author: Paper Plane Factory
@@ -104,7 +104,7 @@ function pp_mm_decrypt( string $ciphertext ): string {
 // I nomi delle tabelle e i frammenti SQL da elenchi fissi sono concatenati: il segnaposto %i richiede WP 6.2.
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
-define( 'PP_MM_DB_VERSION', '2' ); // 2: colonne per gli avvisi al cliente (1.3.0)
+define( 'PP_MM_DB_VERSION', '3' ); // 2: colonne per gli avvisi al cliente (1.3.0). 3: elimina pp_mm_sites_backup_v1 (1.4.3)
 define( 'PP_MM_OPTION_DB_VERSION', 'pp_mm_db_version' );
 define( 'PP_MM_HISTORY_DAYS', 90 );
 
@@ -179,7 +179,8 @@ function pp_mm_tables_exist(): bool {
  * non eseguono l'hook di attivazione.
  */
 function pp_mm_maybe_upgrade_db(): void {
-	if ( get_option( PP_MM_OPTION_DB_VERSION ) === PP_MM_DB_VERSION ) {
+	$installed = (string) get_option( PP_MM_OPTION_DB_VERSION, '' );
+	if ( $installed === PP_MM_DB_VERSION ) {
 		return;
 	}
 	// Lock atomico (add_option fallisce se l'opzione esiste): due richieste contemporanee
@@ -196,6 +197,11 @@ function pp_mm_maybe_upgrade_db(): void {
 			return; // Riprova alla richiesta successiva; i dati restano nell'opzione originale.
 		}
 		if ( pp_mm_migrate_sites_option() ) {
+			// Siti già migrati da una versione precedente: la copia dell'elenco originale non serve più
+			// e può contenere chiavi in chiaro o di siti eliminati nel frattempo.
+			if ( $installed !== '' ) {
+				delete_option( 'pp_mm_sites_backup_v1' );
+			}
 			update_option( PP_MM_OPTION_DB_VERSION, PP_MM_DB_VERSION );
 		}
 	} finally {
@@ -206,7 +212,8 @@ add_action( 'plugins_loaded', 'pp_mm_maybe_upgrade_db' );
 
 /**
  * Copia i siti dall'opzione pp_mm_sites (≤ 1.1.x) alla tabella, in un'unica transazione.
- * L'opzione originale viene conservata come copia di sicurezza (non caricata in memoria).
+ * L'elenco originale, con le chiavi cifrate, resta come copia di sicurezza (non caricata in memoria)
+ * fino al successivo aggiornamento dello schema.
  * Restituisce false se la migrazione non è riuscita: in quel caso viene ripetuta.
  */
 function pp_mm_migrate_sites_option(): bool {
@@ -216,19 +223,19 @@ function pp_mm_migrate_sites_option(): bool {
 		delete_option( PP_MM_OPTION_SITES );
 		return true;
 	}
+	// Chiavi in chiaro di installazioni molto vecchie: cifrate prima di salvarle, anche nella copia di sicurezza.
+	$old = array_filter( $old, 'is_array' );
+	foreach ( $old as $i => $site ) {
+		$secret = (string) ( $site['secret'] ?? '' );
+		if ( $secret !== '' && ! str_starts_with( $secret, 'enc1:' ) ) {
+			$secret = pp_mm_encrypt( $secret );
+		}
+		$old[ $i ]['secret'] = $secret;
+	}
 	$existing = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . pp_mm_sites_table() );
 	if ( $existing === 0 ) {
 		$wpdb->query( 'START TRANSACTION' );
 		foreach ( $old as $site ) {
-			if ( ! is_array( $site ) ) {
-				continue;
-			}
-			// Chiavi in chiaro di installazioni molto vecchie: cifrate durante la copia.
-			$secret = (string) ( $site['secret'] ?? '' );
-			if ( $secret !== '' && ! str_starts_with( $secret, 'enc1:' ) ) {
-				$secret = pp_mm_encrypt( $secret );
-			}
-			$site['secret'] = $secret;
 			if ( ! pp_mm_insert_site( $site ) ) {
 				$wpdb->query( 'ROLLBACK' );
 				return false;
@@ -312,7 +319,7 @@ function pp_mm_insert_site( array $site ): int {
  * Aggiorna solo le colonne indicate di un sito. $where_extra aggiunge condizioni (es. URL e chiave
  * ancora uguali a quelli controllati). Restituisce il numero di righe aggiornate (0 = nessuna).
  */
-function pp_mm_update_site( int $id, array $fields, array $where_extra = array() ): int {
+function pp_mm_update_site( int $id, array $fields, array $where_extra = array() ): int|false {
 	global $wpdb;
 	$columns = pp_mm_site_columns();
 	$fields  = array_intersect_key( $fields, $columns );
@@ -328,7 +335,7 @@ function pp_mm_update_site( int $id, array $fields, array $where_extra = array()
 	foreach ( array_keys( $fields ) as $key ) {
 		$fields_formats[] = $columns[ $key ];
 	}
-	return (int) $wpdb->update( pp_mm_sites_table(), $fields, $where, $fields_formats, $where_formats );
+	return $wpdb->update( pp_mm_sites_table(), $fields, $where, $fields_formats, $where_formats );
 }
 
 function pp_mm_delete_site( int $id ): void {
@@ -533,6 +540,42 @@ function pp_mm_resolve_allowed_ip( string $url ): string {
 	return pp_mm_check_url( $url )['ip'];
 }
 
+/** Punycode di un dominio accentato: con intl se c'è, altrimenti con la libreria HTTP di WordPress. '' se non riesce. */
+function pp_mm_idn_to_ascii( string $host ): string {
+	if ( function_exists( 'idn_to_ascii' ) ) {
+		return (string) idn_to_ascii( $host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46 );
+	}
+	// Nome della classe da WordPress 6.2 in poi e nelle versioni precedenti.
+	foreach ( array( 'WpOrg\\Requests\\IdnaEncoder', 'Requests_IDNAEncoder' ) as $encoder ) {
+		if ( class_exists( $encoder ) ) {
+			try {
+				return (string) call_user_func( array( $encoder, 'encode' ), $host );
+			} catch ( Exception $e ) {
+				return '';
+			}
+		}
+	}
+	return '';
+}
+
+/** Nome host in minuscolo e in ASCII (punycode per i domini accentati), '' se contiene caratteri non ammessi. */
+function pp_mm_ascii_host( string $host ): string {
+	if ( preg_match( '/[^\x00-\x7F]/', $host ) ) {
+		$host = pp_mm_idn_to_ascii( mb_strtolower( $host, 'UTF-8' ) );
+	}
+	$host = strtolower( $host );
+	return preg_match( '/^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/D', $host ) ? $host : '';
+}
+
+/** True se WordPress userà cURL per le richieste HTTPS: serve a pp_mm_remote_post_pinned(). */
+function pp_mm_can_pin_ip(): bool {
+	if ( ! function_exists( 'curl_init' ) || ! function_exists( 'curl_exec' ) ) {
+		return false;
+	}
+	$version = curl_version(); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_version -- solo verifica del supporto SSL.
+	return is_array( $version ) && ( $version['features'] & CURL_VERSION_SSL );
+}
+
 /**
  * Valida l'URL e risolve l'host. Restituisce ['ip' => string, 'code' => string]:
  * code è '' se l'URL è consentito, altrimenti il motivo del rifiuto
@@ -555,11 +598,11 @@ function pp_mm_check_url( string $url ): array {
 	if ( isset( $parsed['user'] ) || isset( $parsed['pass'] ) ) {
 		return $fail( 'credentials' );
 	}
-	$host = $parsed['host'] ?? '';
-	if ( ! $host ) {
+	$host = pp_mm_ascii_host( $parsed['host'] ?? '' );
+	if ( $host === '' ) {
 		return $fail( 'https' );
 	}
-	if ( in_array( strtolower( $host ), array( 'localhost', '::1' ), true ) ) {
+	if ( in_array( $host, array( 'localhost', '::1' ), true ) ) {
 		return $fail( 'private' );
 	}
 	// Solo IPv4: i siti IPv6-only non sono supportati (limitazione nota).
@@ -602,8 +645,11 @@ function pp_mm_url_error_message( string $code ): string {
  */
 function pp_mm_remote_post_pinned( string $url, array $args, string $ip ) {
 	$parsed = wp_parse_url( $url );
-	$entry  = $parsed['host'] . ':' . ( $parsed['port'] ?? 443 ) . ':' . $ip;
-	$pin    = function ( $handle, $request, $request_url ) use ( $url, $entry ) {
+	// Stesso nome host per URL e pin: con un dominio accentato cURL usa la forma punycode e il pin non varrebbe.
+	$host  = pp_mm_ascii_host( $parsed['host'] );
+	$url   = 'https://' . $host . substr( $url, strlen( 'https://' . $parsed['host'] ) );
+	$entry = $host . ':' . ( $parsed['port'] ?? 443 ) . ':' . $ip;
+	$pin   = function ( $handle, $request, $request_url ) use ( $url, $entry ) {
 		if ( $request_url === $url ) {
 			curl_setopt( $handle, CURLOPT_RESOLVE, array( $entry ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- pinning dell'IP validato, non esiste un equivalente WP.
 		}
@@ -621,6 +667,10 @@ function pp_mm_remote_post_pinned( string $url, array $args, string $ip ) {
 define( 'PP_MM_CRON_SCHEDULE', 'pp_mm_every_5_minutes' );
 define( 'PP_MM_CRON_TIME_BUDGET', 50 );  // secondi per giro (un sito può aggiungerne fino a ~35)
 define( 'PP_MM_CRON_LOCK_TTL', 10 * MINUTE_IN_SECONDS );
+// Le risposte dei siti controllati non sono attendibili: dimensione massima letta e lunghezza dei testi salvati.
+define( 'PP_MM_MAX_RESPONSE_BYTES', 64 * 1024 );
+define( 'PP_MM_MAX_MESSAGE_LEN', 700 );
+define( 'PP_MM_MAX_DETAIL_LEN', 400 );
 // Soglie dall'ultimo check (5 minuti di tolleranza sul giro del cron ogni 5 minuti):
 // sito in KO ogni 15 minuti, qualunque sia la frequenza, così il ripristino viene rilevato presto;
 // altrimenti ogni ora / ogni giorno.
@@ -682,6 +732,9 @@ function pp_mm_run_checks() {
 			if ( function_exists( 'set_time_limit' ) ) {
 				@set_time_limit( 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- può essere disabilitata dall'hosting.
 			}
+			// Segnato prima della richiesta: se la risposta di un sito fa terminare PHP, al giro successivo
+			// quel sito non è di nuovo il primo della coda e gli altri vengono controllati.
+			pp_mm_update_site( (int) $site['id'], array( 'last_check' => time() ) );
 			pp_mm_apply_result( $site, pp_mm_check_site( $site, $silent_test ), 'cron' );
 		}
 		pp_mm_maybe_send_weekly_report();
@@ -733,14 +786,20 @@ function pp_mm_apply_result( array $site, array $result, string $source = 'cron'
 		$fields['error_since'] = 0;
 	}
 
-	$updated = pp_mm_update_site(
-		(int) $site['id'],
-		$fields,
-		array(
-			'url'    => $site['url'],
-			'secret' => $site['secret'],
-		)
+	$unchanged = array(
+		'url'    => $site['url'],
+		'secret' => $site['secret'],
 	);
+	$updated   = pp_mm_update_site( (int) $site['id'], $fields, $unchanged );
+	if ( $updated === false ) {
+		// Il database ha rifiutato i testi ricevuti dal sito (es. caratteri non ammessi): l'esito va salvato
+		// comunque, altrimenti non partirebbe l'avviso e il sito resterebbe primo nella coda.
+		$result['message']      = $result['success'] ? '' : __( 'Check failed. The error text returned by the site could not be saved.', 'paperplane-mail-test' );
+		$result['detail']       = '';
+		$fields['last_message'] = $result['message'];
+		$fields['last_detail']  = '';
+		$updated                = pp_mm_update_site( (int) $site['id'], $fields, $unchanged );
+	}
 	if ( ! $updated ) {
 		return null;
 	}
@@ -808,6 +867,22 @@ function pp_mm_signed_body( string $secret, string $token, string $test_email ):
 	return $body;
 }
 
+/** Testo ricevuto da un sito controllato: UTF-8 valido, senza caratteri di controllo, su una riga e di lunghezza limitata. */
+function pp_mm_clean_remote_text( string $text, int $max ): string {
+	$text = mb_scrub( $text, 'UTF-8' );
+	$text = trim( (string) preg_replace( '/[\s\x00-\x1F\x7F]+/', ' ', $text ) );
+	return mb_strimwidth( $text, 0, $max, '…', 'UTF-8' );
+}
+
+/** Header di una risposta, ripulito. Se è ripetuto WordPress restituisce un array: si usa il primo valore. */
+function pp_mm_remote_header( $response, string $name, int $max = 200 ): string {
+	$value = wp_remote_retrieve_header( $response, $name );
+	if ( is_array( $value ) ) {
+		$value = reset( $value );
+	}
+	return pp_mm_clean_remote_text( (string) $value, $max );
+}
+
 /**
  * Chiama l'endpoint del sito e restituisce array ['success', 'message', 'detail', 'token'].
  * message: causa leggibile; detail: informazioni tecniche (header server, estratto della risposta).
@@ -821,13 +896,18 @@ function pp_mm_check_site( array $site, string $test_email = '' ): array {
 	$result = function ( bool $success, string $message, string $detail = '', string $kind = '', string $client_detail = '' ) use ( $token ) {
 		return array(
 			'success'       => $success,
-			'message'       => $message,
-			'detail'        => $detail,
+			'message'       => pp_mm_clean_remote_text( $message, PP_MM_MAX_MESSAGE_LEN ),
+			'detail'        => pp_mm_clean_remote_text( $detail, PP_MM_MAX_DETAIL_LEN ),
 			'token'         => $token,
 			'kind'          => $kind,
 			'client_detail' => $client_detail,
 		);
 	};
+
+	// Senza cURL non si può fissare l'IP validato: meglio non controllare che connettersi a un indirizzo non verificato.
+	if ( ! pp_mm_can_pin_ip() ) {
+		return $result( false, __( 'This server cannot run checks: the PHP cURL extension with SSL support is required.', 'paperplane-mail-test' ) );
+	}
 
 	// Ri-valida l'URL al momento della richiesta (il DNS potrebbe essere cambiato dopo il salvataggio)
 	// e connette proprio all'IP validato.
@@ -854,9 +934,10 @@ function pp_mm_check_site( array $site, string $test_email = '' ): array {
 	// Nessun redirect: un 3xx porterebbe la richiesta verso URL non validati da pp_mm_check_url() (SSRF).
 	// Il body è firmato a ogni tentativo (nonce nuovo): il child rifiuterebbe un nonce già usato.
 	$args = array(
-		'timeout'     => 15,
-		'redirection' => 0,
-		'body'        => pp_mm_signed_body( $secret, $token, $test_email ),
+		'timeout'             => 15,
+		'redirection'         => 0,
+		'limit_response_size' => PP_MM_MAX_RESPONSE_BYTES,
+		'body'                => pp_mm_signed_body( $secret, $token, $test_email ),
 	);
 
 	$response = pp_mm_remote_post_pinned( $url, $args, $url_check['ip'] );
@@ -915,7 +996,7 @@ function pp_mm_describe_http_error( int $code, $response, array $json ): string 
 	} elseif ( $rest_code === 'pp_mt_key_unreadable' ) {
 		$text = __( 'The secret key on the client site can no longer be decrypted (its WordPress security keys have changed). Generate a new key on the client site and update it here with Edit.', 'paperplane-mail-test' );
 	} elseif ( $code >= 300 && $code < 400 ) {
-		$location = (string) wp_remote_retrieve_header( $response, 'location' );
+		$location = pp_mm_remote_header( $response, 'location' );
 		$text     = sprintf( /* translators: %s: redirect target URL */ __( 'The site redirects to %s: update the site URL with Edit.', 'paperplane-mail-test' ), $location !== '' ? $location : '?' );
 	} elseif ( $code === 401 && $rest_code === 'rest_forbidden' ) {
 		// Dal child 1.4.15 una chiave errata ha il codice pp_mt_unauthorized: rest_forbidden viene
@@ -944,13 +1025,13 @@ function pp_mm_describe_http_error( int $code, $response, array $json ): string 
  */
 function pp_mm_response_detail( $response ): string {
 	$parts  = array();
-	$server = (string) wp_remote_retrieve_header( $response, 'server' );
+	$server = pp_mm_remote_header( $response, 'server', 100 );
 	if ( $server !== '' ) {
 		$parts[] = 'Server: ' . $server;
 	}
-	$text = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) wp_remote_retrieve_body( $response ) ) ) );
+	$text = pp_mm_clean_remote_text( wp_strip_all_tags( mb_scrub( (string) wp_remote_retrieve_body( $response ), 'UTF-8' ) ), 160 );
 	if ( $text !== '' ) {
-		$parts[] = mb_strimwidth( $text, 0, 160, '…' );
+		$parts[] = $text;
 	}
 	return implode( ' · ', $parts );
 }
@@ -1390,6 +1471,19 @@ function pp_mm_client_site_name( array $site ): string {
 	return $host !== '' ? preg_replace( '/^www\./i', '', $host ) : (string) ( $site['url'] ?? '' );
 }
 
+/**
+ * Dettaglio tecnico per le mail ai clienti: senza link né domini. Il testo arriva dal sito controllato,
+ * che se è compromesso potrebbe usarlo per far recapitare un link malevolo a nome dell'agenzia.
+ */
+function pp_mm_client_mail_detail( string $detail ): string {
+	$detail = pp_mm_clean_remote_text( $detail, 2000 );
+	$detail = preg_replace( '/[^\s<>@]+@[^\s<>@]+/u', '[…]', $detail );
+	$detail = preg_replace( '~\b[a-z][a-z0-9+.-]*://\S*|\bwww\.\S+~iu', '[…]', $detail );
+	$detail = preg_replace( '~(?:[\p{L}\p{N}_-]+\.)+(?:xn--[a-z0-9-]+|\p{L}{2,})\b(?::\d+)?(?:[/?#]\S*)?~iu', '[…]', $detail );
+	$detail = preg_replace( '~\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?(?:[/?#]\S*)?~', '[…]', $detail );
+	return pp_mm_client_detail( $detail );
+}
+
 /** Dettaglio tecnico per il cliente, senza indirizzi email (es. l'indirizzo di test nell'errore SMTP). */
 function pp_mm_client_detail( string $detail ): string {
 	$detail = preg_replace( '/[^\s<>@]+@[^\s<>@]+\.[a-z]{2,}/i', '[…]', $detail );
@@ -1465,7 +1559,7 @@ function pp_mm_client_date( int $timestamp ): string {
 
 function pp_mm_send_client_alert( array $site, array $result ): bool {
 	$kind   = $result['kind'] ?? '';
-	$detail = pp_mm_client_detail( (string) ( $result['client_detail'] ?? '' ) );
+	$detail = pp_mm_client_mail_detail( (string) ( $result['client_detail'] ?? '' ) );
 	return pp_mm_send_client_mail(
 		$site,
 		'client_alert',
