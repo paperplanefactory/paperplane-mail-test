@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PaperPlane Mail Test
  * Description: Monitors mail function on client sites. Requires PaperPlane Mail Test Child installed on each site.
- * Version: 1.4.1
+ * Version: 1.4.2
  * Requires at least: 5.9
  * Requires PHP: 8.0
  * Author: Paper Plane Factory
@@ -2846,6 +2846,27 @@ function pp_mm_render_own_mail_notice(): void {
 	echo '<div class="notice notice-error"><p>' . esc_html( $text ) . '</p></div>';
 }
 
+/** Parametri dell'URL con l'esito dell'ultima operazione nella pagina Impostazioni: valgono una sola volta. */
+function pp_mm_settings_notice_args(): array {
+	return array( 'pp_mm_import_error', 'pp_mm_export_error', 'pp_mm_channel_tested' );
+}
+
+// WordPress li toglie dalla barra degli indirizzi dopo il caricamento: ricaricando la pagina l'avviso non torna.
+add_filter( 'removable_query_args', fn( $args ) => array_merge( (array) $args, pp_mm_settings_notice_args() ) );
+
+/**
+ * Esito da mostrare nella pagina Impostazioni, '' se non c'è. Dopo un salvataggio options.php torna
+ * all'URL di partenza, che può contenere ancora l'esito di un'operazione precedente: in quel caso va ignorato.
+ */
+function pp_mm_settings_notice_arg( string $name ): string {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- sola lettura, sceglie quale avviso mostrare.
+	if ( isset( $_GET['settings-updated'] ) || ! isset( $_GET[ $name ] ) ) {
+		return '';
+	}
+	return sanitize_key( wp_unslash( $_GET[ $name ] ) );
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+}
+
 function pp_mm_render_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'paperplane-mail-test' ) );
@@ -2861,7 +2882,7 @@ function pp_mm_render_settings_page() {
 	$tg_chat        = (string) get_option( PP_MM_OPTION_TELEGRAM_CHAT, '' );
 	$has_slack      = (string) get_option( PP_MM_OPTION_SLACK_WEBHOOK, '' ) !== '';
 	$channels       = pp_mm_configured_channels();
-	$tested         = sanitize_key( wp_unslash( $_GET['pp_mm_channel_tested'] ?? '' ) );
+	$tested         = pp_mm_settings_notice_arg( 'pp_mm_channel_tested' );
 
 	$import_errors    = array(
 		'upload'     => __( 'Upload error. Please try again.', 'paperplane-mail-test' ),
@@ -2872,12 +2893,12 @@ function pp_mm_render_settings_page() {
 		'nopassword' => __( 'This export is password-protected: enter its password to import it.', 'paperplane-mail-test' ),
 		'password'   => __( 'Wrong password, or the file has been modified. No sites were imported.', 'paperplane-mail-test' ),
 	);
-	$import_error_key = sanitize_key( wp_unslash( $_GET['pp_mm_import_error'] ?? '' ) );
+	$import_error_key = pp_mm_settings_notice_arg( 'pp_mm_import_error' );
 	$export_errors    = array(
 		'short'    => sprintf( /* translators: %d: minimum password length */ __( 'The export password must be at least %d characters long.', 'paperplane-mail-test' ), PP_MM_EXPORT_MIN_PASSWORD ),
 		'mismatch' => __( 'The two passwords do not match.', 'paperplane-mail-test' ),
 	);
-	$export_error_key = sanitize_key( wp_unslash( $_GET['pp_mm_export_error'] ?? '' ) );
+	$export_error_key = pp_mm_settings_notice_arg( 'pp_mm_export_error' );
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Mail Monitor — Settings', 'paperplane-mail-test' ); ?></h1>
@@ -3092,7 +3113,7 @@ function pp_mm_render_settings_page() {
 			<table class="form-table" role="presentation">
 				<tr>
 					<th><label for="pp_mm_import_file"><?php esc_html_e( 'Export file (.json)', 'paperplane-mail-test' ); ?></label></th>
-					<td><input type="file" id="pp_mm_import_file" name="pp_mm_import_file" accept=".json"></td>
+					<td><input type="file" id="pp_mm_import_file" name="pp_mm_import_file" accept=".json" required></td>
 				</tr>
 				<tr>
 					<th><label for="pp_mm_import_password"><?php esc_html_e( 'Export password', 'paperplane-mail-test' ); ?></label></th>
