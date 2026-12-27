@@ -60,7 +60,22 @@ function wp_remote_post( $url, $args ) {
 	return array(
 		'response' => array( 'code' => $GLOBALS['pp_test_response']['code'] ),
 		'body'     => $GLOBALS['pp_test_response']['body'],
+		'headers'  => $GLOBALS['pp_test_response']['headers'] ?? array(),
 	);
+}
+
+function wp_remote_retrieve_header( $response, $name ) {
+	return $response['headers'][ $name ] ?? '';
+}
+
+function remove_action( ...$args ) {}
+
+function trailingslashit( $text ) {
+	return rtrim( $text, '/' ) . '/';
+}
+
+function wp_generate_password( $length = 12, $special_chars = true ) {
+	return substr( bin2hex( random_bytes( $length ) ), 0, $length );
 }
 
 function wp_remote_retrieve_response_code( $response ) {

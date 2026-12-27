@@ -3,7 +3,7 @@ Contributors: paperplanefactory
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.2
+Stable tag: 1.4.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,13 @@ PaperPlane Mail Test monitors the mail function on your client sites from a cent
 Each client site must have the PaperPlane Mail Test Child plugin installed and configured.
 
 == Changelog ==
+
+= 1.4.3 =
+* Security: la risposta di un sito controllato viene letta fino a 64 KB. Prima una risposta enorme poteva interrompere il cron e fermare il controllo di tutti gli altri siti
+* Security: i testi ricevuti dai siti vengono ripuliti e accorciati prima di salvarli. Prima un testo troppo lungo impediva di salvare l'esito e di inviare l'avviso, oppure gonfiava lo storico
+* Security: link e domini vengono tolti dai dettagli tecnici nelle mail ai clienti
+* Security: il controllo si ferma con un messaggio chiaro se sul server manca cURL; l'IP validato viene usato anche con i domini accentati
+* Security: eliminata la copia dell'elenco siti creata dal passaggio alla 1.2.0, che poteva contenere chiavi in chiaro o di siti eliminati
 
 = 1.4.2 =
 * Fix: nelle Impostazioni, l'errore di un'importazione, di un'esportazione o l'esito di una prova Telegram/Slack non ricompare più dopo aver salvato

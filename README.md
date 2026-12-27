@@ -112,7 +112,9 @@ When the URL or the key changes, the site's status is reset. **Save and verify**
 
 Only one check run can be active at a time.
 
-**Storage (since 1.2.0).** Sites are stored in a dedicated database table (`{prefix}pp_mm_sites`), one row per site with a stable ID, and every check is recorded in a history table (`{prefix}pp_mm_checks`, kept for 90 days). Each write updates only the row and the columns it concerns: a check never overwrites changes made in the admin while it runs, and actions always apply to the right site even from a page left open. If a site is edited or removed while it is being checked, that result is discarded. On update from 1.1.x the sites are migrated automatically from the old `pp_mm_sites` option (in a single transaction; the old list is kept as a backup option).
+**Storage (since 1.2.0).** Sites are stored in a dedicated database table (`{prefix}pp_mm_sites`), one row per site with a stable ID, and every check is recorded in a history table (`{prefix}pp_mm_checks`, kept for 90 days). Each write updates only the row and the columns it concerns: a check never overwrites changes made in the admin while it runs, and actions always apply to the right site even from a page left open. If a site is edited or removed while it is being checked, that result is discarded. On update from 1.1.x the sites are migrated automatically from the old `pp_mm_sites` option (in a single transaction; the old list, with encrypted keys, is kept as a backup option until the next schema update; version 1.4.3 deletes the backups made by earlier versions).
+
+**Untrusted responses (since 1.4.3).** The answers of the monitored sites are treated as untrusted: at most 64 KB are read, stored texts are cleaned and shortened, and links and domains are removed from the technical details sent to clients. Checks need the PHP cURL extension with SSL support on the central site.
 
 Authentication uses a secret key configured on each client site. The key is generated automatically by the child plugin and stored encrypted (AES-256-CBC) in the site's `wp_options` table.
 
